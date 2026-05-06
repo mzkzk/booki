@@ -1,0 +1,161 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CUSTOMER
+}
+
+enum TransactionType {
+  CREDIT
+  DEBIT
+}
+
+enum TransactionReason {
+  TOPUP
+  REFUND
+  PURCHASE
+  REDEEM
+  ADMIN_RECHARGE
+}
+
+enum OrderStatus {
+  PENDING
+  COMPLETED
+  REFUNDED
+  CANCELLED
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(CUSTOMER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  wallet   Wallet?
+  orders   Order[]
+  cartItems CartItem[]
+
+  @@map("users")
+}
+
+model Wallet {
+  id      String @id @default(uuid())
+  balance Int    @default(0) // Stored in cents to avoid float issues
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  transactions TransactionHistory[]
+
+  @@map("wallets")
+}
+
+model TransactionHistory {
+  id        String            @id @default(uuid())
+  type      TransactionType
+  reason    TransactionReason
+  amount    Int // In cents
+  balanceAfter Int
+  description String?
+  createdAt DateTime          @default(now())
+
+  walletId String
+  wallet   Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  orderId String? @unique
+  order   Order?  @relation(fields: [orderId], references: [id])
+
+  redeemCodeId String?
+  redeemCode   RedeemCode? @relation(fields: [redeemCodeId], references: [id])
+
+  @@map("transaction_histories")
+}
+
+model RedeemCode {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  amount      Int      // In cents
+  isUsed      Boolean  @default(false)
+  usedById    String?
+  usedAt      DateTime?
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime?
+
+  transactions TransactionHistory[]
+
+  @@map("redeem_codes")
+}
+
+model Book {
+  id          String   @id @default(uuid())
+  title       String
+  author      String
+  isbn        String   @unique
+  price       Int      // In cents
+  stock       Int      @default(0)
+  description String?
+  coverImage  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  orderItems OrderItem[]
+  cartItems  CartItem[]
+
+  @@map("books")
+}
+
+model CartItem {
+  id       String @id @default(uuid())
+  quantity Int    @default(1)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  bookId String
+  book   Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, bookId])
+  @@map("cart_items")
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  total       Int         // In cents
+  status      OrderStatus @default(PENDING)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  items             OrderItem[]
+  transactionHistory TransactionHistory?
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String @id @default(uuid())
+  quantity  Int
+  unitPrice Int    // Price at time of purchase (cents)
+
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  bookId String
+  book   Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@map("order_items")
+}

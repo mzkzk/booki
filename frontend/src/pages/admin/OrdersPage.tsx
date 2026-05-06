@@ -1,0 +1,200 @@
+import { useState, useEffect } from 'react';
+import { AdminLayout } from '@/components/admin/AdminLayout';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { RefreshCcw, Loader2, PackageCheck, PackageX, Clock, ShoppingCart } from 'lucide-react';
+import { formatCurrency, formatDate } from '@/lib/utils';
+import { useToast } from '@/hooks/useToast';
+import type { Order } from '@/types';
+import api from '@/lib/api';
+
+export function OrdersAdminPage() {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [refundDialogOpen, setRefundDialogOpen] = useState(false);
+  const [refundingOrder, setRefundingOrder] = useState<Order | null>(null);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    fetchOrders();
+  }, []);
+
+  const fetchOrders = async () => {
+    try {
+      const { data } = await api.get('/orders');
+      setOrders(data);
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to load orders', variant: 'destructive' });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const confirmRefund = (order: Order) => {
+    setRefundingOrder(order);
+    setRefundDialogOpen(true);
+  };
+
+  const handleRefund = async () => {
+    if (!refundingOrder) return;
+    try {
+      await api.post(`/orders/${refundingOrder.id}/refund`);
+      toast({ title: 'Success', description: 'Order refunded successfully' });
+      fetchOrders();
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.error || 'Failed to refund order',
+        variant: 'destructive',
+      });
+    } finally {
+      setRefundDialogOpen(false);
+      setRefundingOrder(null);
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'COMPLETED':
+        return <Badge variant="success">Completed</Badge>;
+      case 'REFUNDED':
+        return <Badge variant="warning">Refunded</Badge>;
+      case 'PENDING':
+        return <Badge variant="default">Pending</Badge>;
+      case 'CANCELLED':
+        return <Badge variant="destructive">Cancelled</Badge>;
+      default:
+        return <Badge>{status}</Badge>;
+    }
+  };
+
+  return (
+    <AdminLayout>
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-3xl font-bold tracking-tight">Orders</h2>
+            <p className="text-muted-foreground">Manage customer orders</p>
+          </div>
+          <Button variant="outline" onClick={fetchOrders}>
+            <RefreshCcw className="mr-2 h-4 w-4" />
+            Refresh
+          </Button>
+        </div>
+
+        <Card>
+          <CardContent className="p-0">
+            {isLoading ? (
+              <div className="flex justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : orders.length === 0 ? (
+              <div className="text-center py-12">
+                <ShoppingCart className="h-12 w-12 mx-auto mb-2 text-muted-foreground opacity-20" />
+                <p className="text-muted-foreground">No orders yet</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Order ID</TableHead>
+                      <TableHead>Customer</TableHead>
+                      <TableHead>Items</TableHead>
+                      <TableHead className="text-right">Total</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {orders.map((order) => (
+                      <TableRow key={order.id}>
+                        <TableCell className="font-mono text-sm">
+                          #{order.id.slice(0, 8).toUpperCase()}
+                        </TableCell>
+                        <TableCell>
+                          <div>
+                            <p className="font-medium text-sm">{order.user?.name}</p>
+                            <p className="text-xs text-muted-foreground">{order.user?.email}</p>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm">
+                            {order.items.map((item, i) => (
+                              <div key={item.id}>
+                                {item.quantity}x {item.book.title}
+                                {i < order.items.length - 1 && ', '}
+                              </div>
+                            ))}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right font-bold">
+                          {formatCurrency(order.total)}
+                        </TableCell>
+                        <TableCell>{getStatusBadge(order.status)}</TableCell>
+                        <TableCell className="text-sm whitespace-nowrap">
+                          {formatDate(order.createdAt)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {order.status === 'COMPLETED' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => confirmRefund(order)}
+                            >
+                              <RefreshCcw className="mr-2 h-3 w-3" />
+                              Refund
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Refund Confirmation */}
+      <AlertDialog open={refundDialogOpen} onOpenChange={setRefundDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Refund Order?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will refund {formatCurrency(refundingOrder?.total || 0)} to{' '}
+              {refundingOrder?.user?.name}'s wallet and restore stock. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleRefund} className="bg-yellow-600 text-white hover:bg-yellow-700">
+              Confirm Refund
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </AdminLayout>
+  );
+}

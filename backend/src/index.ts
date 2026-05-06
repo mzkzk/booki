@@ -1,0 +1,56 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { env } from './config/env';
+import { errorHandler } from './middleware/errorHandler';
+
+// Routes
+import authRoutes from './routes/auth.routes';
+import bookRoutes from './routes/book.routes';
+import cartRoutes from './routes/cart.routes';
+import walletRoutes from './routes/wallet.routes';
+import orderRoutes from './routes/order.routes';
+import redeemRoutes from './routes/redeem.routes';
+
+const app = express();
+
+// Security middleware
+app.use(helmet());
+app.use(cors({
+  origin: env.FRONTEND_URL,
+  credentials: true,
+}));
+
+app.use(express.json());
+app.use(cookieParser());
+
+// Health check
+app.get('/health', (_req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// API Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/books', bookRoutes);
+app.use('/api/cart', cartRoutes);
+app.use('/api/wallet', walletRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/redeem', redeemRoutes);
+
+// Error handler
+app.use(errorHandler);
+
+// 404 handler
+app.use((_req, res) => {
+  res.status(404).json({ error: 'Route not found' });
+});
+
+const PORT = env.PORT;
+
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
+  console.log(`📍 Environment: ${env.NODE_ENV}`);
+});
+
+export default app;

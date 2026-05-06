@@ -1,0 +1,265 @@
+import { useState, useEffect } from 'react';
+import { AdminLayout } from '@/components/admin/AdminLayout';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Gift, Plus, Copy, Check, Loader2 } from 'lucide-react';
+import { formatCurrency, formatDate } from '@/lib/utils';
+import { useToast } from '@/hooks/useToast';
+import type { RedeemCode } from '@/types';
+import api from '@/lib/api';
+
+export function CodesPage() {
+  const [codes, setCodes] = useState<RedeemCode[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [count, setCount] = useState(1);
+  const [amount, setAmount] = useState('');
+  const [expiresAt, setExpiresAt] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generatedCodes, setGeneratedCodes] = useState<string[]>([]);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    fetchCodes();
+  }, []);
+
+  const fetchCodes = async () => {
+    try {
+      const { data } = await api.get('/redeem/codes');
+      setCodes(data);
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to load codes', variant: 'destructive' });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGenerate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsGenerating(true);
+    try {
+      const payload: any = {
+        count: parseInt(count.toString()),
+        amount: Math.round(parseFloat(amount) * 100),
+      };
+      if (expiresAt) {
+        payload.expiresAt = new Date(expiresAt).toISOString();
+      }
+
+      const { data } = await api.post('/redeem/codes', payload);
+      setGeneratedCodes(data.codes);
+      toast({ title: 'Success', description: `Generated ${data.count} redeem codes` });
+      fetchCodes();
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.error || 'Failed to generate codes',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const copyToClipboard = (code: string) => {
+    navigator.clipboard.writeText(code);
+    setCopiedCode(code);
+    toast({ title: 'Copied!', description: 'Code copied to clipboard' });
+    setTimeout(() => setCopiedCode(null), 2000);
+  };
+
+  return (
+    <AdminLayout>
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-3xl font-bold tracking-tight">Redeem Codes</h2>
+            <p className="text-muted-foreground">Generate and manage redeem codes</p>
+          </div>
+          <Button onClick={() => { setDialogOpen(true); setGeneratedCodes([]); }}>
+            <Plus className="mr-2 h-4 w-4" />
+            Generate Codes
+          </Button>
+        </div>
+
+        <Card>
+          <CardContent className="p-0">
+            {isLoading ? (
+              <div className="flex justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : codes.length === 0 ? (
+              <div className="text-center py-12">
+                <Gift className="h-12 w-12 mx-auto mb-2 text-muted-foreground opacity-20" />
+                <p className="text-muted-foreground">No redeem codes yet</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Code</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Used By</TableHead>
+                      <TableHead>Used At</TableHead>
+                      <TableHead>Created</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {codes.map((code) => (
+                      <TableRow key={code.id}>
+                        <TableCell className="font-mono text-sm font-medium">
+                          {code.code}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {formatCurrency(code.amount)}
+                        </TableCell>
+                        <TableCell>
+                          {code.isUsed ? (
+                            <Badge variant="secondary">Used</Badge>
+                          ) : code.expiresAt && new Date(code.expiresAt) < new Date() ? (
+                            <Badge variant="destructive">Expired</Badge>
+                          ) : (
+                            <Badge variant="success">Active</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-sm">
+                          {code.transactions?.[0]?.wallet?.user?.name || '-'}
+                        </TableCell>
+                        <TableCell className="text-sm whitespace-nowrap">
+                          {code.usedAt ? formatDate(code.usedAt) : '-'}
+                        </TableCell>
+                        <TableCell className="text-sm whitespace-nowrap">
+                          {formatDate(code.createdAt)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => copyToClipboard(code.code)}
+                          >
+                            {copiedCode === code.code ? (
+                              <Check className="h-4 w-4 text-green-500" />
+                            ) : (
+                              <Copy className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Generate Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Generate Redeem Codes</DialogTitle>
+            <DialogDescription>Create batch redeem codes for customers</DialogDescription>
+          </DialogHeader>
+
+          {generatedCodes.length > 0 ? (
+            <div className="space-y-4">
+              <div className="rounded-lg bg-muted p-4 space-y-2">
+                <p className="font-medium">Generated Codes:</p>
+                {generatedCodes.map((code) => (
+                  <div key={code} className="flex items-center justify-between bg-background rounded px-3 py-2">
+                    <code className="font-mono text-sm">{code}</code>
+                    <Button variant="ghost" size="sm" onClick={() => copyToClipboard(code)}>
+                      {copiedCode === code ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              <DialogFooter>
+                <Button onClick={() => { setDialogOpen(false); setGeneratedCodes([]); }}>
+                  Done
+                </Button>
+              </DialogFooter>
+            </div>
+          ) : (
+            <form onSubmit={handleGenerate}>
+              <div className="grid gap-4 py-4">
+                <div className="space-y-2">
+                  <Label htmlFor="count">Number of Codes (max 100)</Label>
+                  <Input
+                    id="count"
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={count}
+                    onChange={(e) => setCount(parseInt(e.target.value) || 1)}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="amount">Amount per Code ($)</Label>
+                  <Input
+                    id="amount"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="expiresAt">Expiration Date (optional)</Label>
+                  <Input
+                    id="expiresAt"
+                    type="datetime-local"
+                    value={expiresAt}
+                    onChange={(e) => setExpiresAt(e.target.value)}
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={isGenerating}>
+                  {isGenerating ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Generating...
+                    </>
+                  ) : (
+                    'Generate'
+                  )}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+    </AdminLayout>
+  );
+}

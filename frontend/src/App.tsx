@@ -1,0 +1,129 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from '@/context/AuthContext';
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { ToastContainer } from '@/components/ui/Toast';
+import { useToast } from '@/hooks/useToast';
+
+// Auth pages
+import { LoginPage } from '@/pages/auth/LoginPage';
+import { RegisterPage } from '@/pages/auth/RegisterPage';
+
+// Customer pages
+import { ShopPage } from '@/pages/customer/ShopPage';
+import { WalletPage } from '@/pages/customer/WalletPage';
+import { OrdersPage } from '@/pages/customer/OrdersPage';
+
+// Admin pages
+import { DashboardPage } from '@/pages/admin/DashboardPage';
+import { BooksPage } from '@/pages/admin/BooksPage';
+import { OrdersAdminPage } from '@/pages/admin/OrdersPage';
+import { CodesPage } from '@/pages/admin/CodesPage';
+import { WalletsPage } from '@/pages/admin/WalletsPage';
+
+function AppContent() {
+  const { toasts, dismiss } = useToast();
+
+  return (
+    <>
+      <Routes>
+        {/* Public routes */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+
+        {/* Customer routes */}
+        <Route
+          path="/shop"
+          element={
+            <ProtectedRoute allowedRoles={['CUSTOMER', 'ADMIN']}>
+              <ShopPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/wallet"
+          element={
+            <ProtectedRoute allowedRoles={['CUSTOMER', 'ADMIN']}>
+              <WalletPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/orders"
+          element={
+            <ProtectedRoute allowedRoles={['CUSTOMER', 'ADMIN']}>
+              <OrdersPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Admin routes */}
+        <Route
+          path="/admin/dashboard"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <DashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/books"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <BooksPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/orders"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <OrdersAdminPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/codes"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <CodesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/wallets"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <WalletsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Root redirect handled by ProtectedRoute */}
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <div />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <ToastContainer toasts={toasts} onDismiss={dismiss} />
+    </>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
+
+export default App;

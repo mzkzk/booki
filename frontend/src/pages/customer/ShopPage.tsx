@@ -1,0 +1,112 @@
+import { useState, useEffect } from 'react';
+import { BookCard } from '@/components/customer/BookCard';
+import { CartDrawer } from '@/components/customer/CartDrawer';
+import { Navbar } from '@/components/customer/Navbar';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Search, BookOpen, Loader2 } from 'lucide-react';
+import { formatCurrency } from '@/lib/utils';
+import { useAuth } from '@/context/AuthContext';
+import type { Book } from '@/types';
+import api from '@/lib/api';
+
+export function ShopPage() {
+  const [books, setBooks] = useState<Book[]>([]);
+  const [filteredBooks, setFilteredBooks] = useState<Book[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [cartCount, setCartCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAuth();
+
+  useEffect(() => {
+    fetchBooks();
+    fetchCartCount();
+  }, []);
+
+  useEffect(() => {
+    const filtered = books.filter(
+      (book) =>
+        book.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        book.author.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        book.isbn.includes(searchQuery)
+    );
+    setFilteredBooks(filtered);
+  }, [searchQuery, books]);
+
+  const fetchBooks = async () => {
+    try {
+      const { data } = await api.get('/books');
+      setBooks(data);
+      setFilteredBooks(data);
+    } catch (error) {
+      console.error('Failed to fetch books:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchCartCount = async () => {
+    try {
+      const { data } = await api.get('/cart');
+      setCartCount(data.reduce((sum: number, item: any) => sum + item.quantity, 0));
+    } catch {
+      setCartCount(0);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar>
+        <div className="flex items-center gap-4">
+          <Badge variant="outline" className="text-sm">
+            Balance: {formatCurrency(user?.wallet?.balance || 0)}
+          </Badge>
+          <CartDrawer cartCount={cartCount} onCartUpdate={fetchCartCount} />
+        </div>
+      </Navbar>
+
+      <main className="container mx-auto px-4 py-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold mb-2">Browse Books</h1>
+          <p className="text-muted-foreground">Discover your next great read</p>
+        </div>
+
+        <div className="flex gap-2 mb-6">
+          <div className="relative flex-1 max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by title, author, or ISBN..."
+              className="pl-10"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          {searchQuery && (
+            <Button variant="ghost" onClick={() => setSearchQuery('')}>
+              Clear
+            </Button>
+          )}
+        </div>
+
+        {isLoading ? (
+          <div className="flex justify-center py-20">
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
+          </div>
+        ) : filteredBooks.length === 0 ? (
+          <div className="text-center py-20">
+            <BookOpen className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-20" />
+            <h3 className="text-lg font-medium text-muted-foreground">No books found</h3>
+            <p className="text-sm text-muted-foreground">Try adjusting your search</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {filteredBooks.map((book) => (
+              <BookCard key={book.id} book={book} onAddToCart={fetchCartCount} />
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

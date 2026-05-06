@@ -1,0 +1,173 @@
+import { useState, useEffect } from 'react';
+import { AdminLayout } from '@/components/admin/AdminLayout';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Loader2, BookOpen, Users, ShoppingCart, DollarSign, TrendingUp } from 'lucide-react';
+import { formatCurrency } from '@/lib/utils';
+import api from '@/lib/api';
+
+interface DashboardStats {
+  totalBooks: number;
+  totalUsers: number;
+  totalOrders: number;
+  totalRevenue: number;
+  recentOrders: Array<{
+    id: string;
+    total: number;
+    status: string;
+    createdAt: string;
+    user: { name: string; email: string };
+    items: Array<{ book: { title: string } }>;
+  }>;
+}
+
+export function DashboardPage() {
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    fetchStats();
+  }, []);
+
+  const fetchStats = async () => {
+    try {
+      // Fetch all necessary data
+      const [booksRes, usersRes, ordersRes] = await Promise.all([
+        api.get('/books'),
+        api.get('/wallet/all'), // Using wallets to count users
+        api.get('/orders'),
+      ]);
+
+      const books = booksRes.data;
+      const wallets = usersRes.data;
+      const orders = ordersRes.data;
+
+      const totalRevenue = orders
+        .filter((o: any) => o.status === 'COMPLETED')
+        .reduce((sum: number, o: any) => sum + o.total, 0);
+
+      setStats({
+        totalBooks: books.length,
+        totalUsers: wallets.length,
+        totalOrders: orders.length,
+        totalRevenue,
+        recentOrders: orders.slice(0, 5),
+      });
+    } catch (error) {
+      console.error('Failed to fetch stats:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const statCards = [
+    {
+      title: 'Total Books',
+      value: stats?.totalBooks || 0,
+      icon: BookOpen,
+      description: 'Books in inventory',
+    },
+    {
+      title: 'Total Users',
+      value: stats?.totalUsers || 0,
+      icon: Users,
+      description: 'Registered users',
+    },
+    {
+      title: 'Total Orders',
+      value: stats?.totalOrders || 0,
+      icon: ShoppingCart,
+      description: 'All time orders',
+    },
+    {
+      title: 'Revenue',
+      value: formatCurrency(stats?.totalRevenue || 0),
+      icon: DollarSign,
+      description: 'Completed order revenue',
+    },
+  ];
+
+  return (
+    <AdminLayout>
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
+          <p className="text-muted-foreground">Overview of your bookstore</p>
+        </div>
+
+        {isLoading ? (
+          <div className="flex justify-center py-20">
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
+          </div>
+        ) : (
+          <>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+              {statCards.map((card) => (
+                <Card key={card.title}>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">{card.title}</CardTitle>
+                    <card.icon className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">{card.value}</div>
+                    <p className="text-xs text-muted-foreground">{card.description}</p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5" />
+                  Recent Orders
+                </CardTitle>
+                <CardDescription>Latest orders from customers</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {stats?.recentOrders && stats.recentOrders.length > 0 ? (
+                  <div className="space-y-4">
+                    {stats.recentOrders.map((order) => (
+                      <div
+                        key={order.id}
+                        className="flex items-center justify-between p-3 rounded-lg border"
+                      >
+                        <div>
+                          <p className="font-medium">
+                            Order #{order.id.slice(0, 8).toUpperCase()}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {order.user.name} ({order.user.email})
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {order.items.map((i) => i.book.title).join(', ')}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold">{formatCurrency(order.total)}</p>
+                          <Badge
+                            variant={
+                              order.status === 'COMPLETED'
+                                ? 'success'
+                                : order.status === 'REFUNDED'
+                                ? 'warning'
+                                : 'default'
+                            }
+                          >
+                            {order.status}
+                          </Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground text-center py-8">No orders yet</p>
+                )}
+              </CardContent>
+            </Card>
+          </>
+        )}
+      </div>
+    </AdminLayout>
+  );
+}
