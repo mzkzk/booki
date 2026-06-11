@@ -17,7 +17,7 @@ export async function redeem(
 }
 
 export async function generateCodes(
-  _req: AuthenticatedRequest,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction
 ): Promise<void> {

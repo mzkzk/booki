@@ -20,9 +20,8 @@ api.interceptors.response.use(
       try {
         await axios.post('/api/auth/refresh', {}, { withCredentials: true });
         return api(originalRequest);
-      } catch (refreshError) {
-        window.location.href = '/login';
-        return Promise.reject(refreshError);
+      } catch {
+        return Promise.reject(error);
       }
     }
 
