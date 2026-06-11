@@ -16,11 +16,13 @@ export const loginSchema = z.object({
 export const createBookSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   author: z.string().min(1, 'Author is required'),
-  isbn: z.string().min(10, 'ISBN must be at least 10 characters'),
+  isbn: z.string().min(1, 'ISBN is required'),
   price: z.number().int().positive('Price must be a positive integer (in cents)'),
   stock: z.number().int().nonnegative('Stock cannot be negative'),
   description: z.string().optional(),
-  coverImage: z.string().url().optional().or(z.literal('')),
+  coverImage: z.string().optional().or(z.literal('')),
+  section: z.string().optional().or(z.literal('')),
+  category: z.string().optional().or(z.literal('')),
 });
 
 export const updateBookSchema = createBookSchema.partial();

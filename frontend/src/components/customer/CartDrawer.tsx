@@ -38,7 +38,7 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
       const { data } = await api.get('/cart');
       setItems(data);
     } catch (error) {
-      toast({ title: 'Error', description: 'Failed to load cart', variant: 'destructive' });
+      toast({ title: t('toast.error'), description: t('toast.failed_load_cart'), variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
@@ -54,7 +54,7 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
       fetchCart();
       onCartUpdate();
     } catch (error) {
-      toast({ title: 'Error', description: 'Failed to update cart', variant: 'destructive' });
+      toast({ title: t('toast.error'), description: t('toast.failed_update_cart'), variant: 'destructive' });
     }
   };
 
@@ -64,7 +64,7 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
       setItems([]);
       onCartUpdate();
     } catch (error) {
-      toast({ title: 'Error', description: 'Failed to clear cart', variant: 'destructive' });
+      toast({ title: t('toast.error'), description: t('toast.failed_clear_cart'), variant: 'destructive' });
     }
   };
 
@@ -74,14 +74,14 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
     try {
       const cartItemIds = items.map((item) => item.id);
       await api.post('/orders', { cartItemIds });
-      toast({ title: 'Success', description: 'Order placed successfully!' });
+      toast({ title: t('toast.success'), description: t('toast.order_placed'), variant: 'success' });
       setItems([]);
       onCartUpdate();
       setIsOpen(false);
     } catch (error: any) {
       toast({
-        title: 'Checkout Failed',
-        description: error.response?.data?.error || 'Failed to place order',
+        title: t('toast.error'),
+        description: error.response?.data?.error || t('toast.failed_update_cart'),
         variant: 'destructive',
       });
     } finally {
@@ -180,10 +180,10 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
                 {isCheckingOut ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Processing...
+                    {t('wallets.processing', { defaultValue: 'Processing...' })}
                   </>
                 ) : (
-                  `Checkout (${formatCurrency(total)})`
+                  `${t('cart.checkout')} (${formatCurrency(total)})`
                 )}
               </Button>
             </div>

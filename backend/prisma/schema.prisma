@@ -105,6 +105,8 @@ model Book {
   stock       Int      @default(0)
   description String?
   coverImage  String?
+  section     String?
+  category    String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

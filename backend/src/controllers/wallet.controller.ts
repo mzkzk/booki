@@ -94,7 +94,7 @@ export async function getAllWallets(
           select: { transactions: true },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { user: { createdAt: 'desc' } },
     });
     res.json(wallets);
   } catch (error) {

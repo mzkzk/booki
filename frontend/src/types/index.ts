@@ -17,6 +17,8 @@ export interface Book {
   stock: number;
   description?: string;
   coverImage?: string;
+  section?: string;
+  category?: string;
   createdAt: string;
   updatedAt: string;
 }

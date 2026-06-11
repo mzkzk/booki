@@ -145,7 +145,7 @@ export function DashboardPage() {
                             {order.items.map((i) => i.book.title).join(', ')}
                           </p>
                         </div>
-                        <div className="text-right">
+                        <div className="text-end">
                           <p className="font-bold">{formatCurrency(order.total)}</p>
                           <Badge
                             variant={

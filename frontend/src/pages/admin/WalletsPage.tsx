@@ -82,7 +82,7 @@ export function WalletsPage() {
       setWallets(data);
       setFilteredWallets(data);
     } catch (error) {
-      toast({ title: 'Error', description: 'Failed to load wallets', variant: 'destructive' });
+      toast({ title: t('toast.error'), description: t('toast.failed_load_wallets'), variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
@@ -99,16 +99,17 @@ export function WalletsPage() {
         reason: rechargeData.reason,
       });
       toast({
-        title: 'Success',
-        description: `${rechargeData.type === 'CREDIT' ? 'Credited' : 'Debited'} ${formatCurrency(Math.round(parseFloat(rechargeData.amount) * 100))} successfully`,
+        title: t('toast.success'),
+        description: t('toast.wallet_updated'),
+        variant: 'success',
       });
       setDialogOpen(false);
       setRechargeData({ userIdentifier: '', amount: '', type: 'CREDIT', reason: '' });
       fetchWallets();
     } catch (error: any) {
       toast({
-        title: 'Error',
-        description: error.response?.data?.error || 'Failed to process recharge',
+        title: t('toast.error'),
+        description: error.response?.data?.error || t('toast.failed_load_wallets'),
         variant: 'destructive',
       });
     } finally {
@@ -160,9 +161,9 @@ export function WalletsPage() {
                     <TableRow>
                       <TableHead>{t('wallets.user')}</TableHead>
                       <TableHead>{t('wallets.role')}</TableHead>
-                      <TableHead className="text-right">{t('wallets.balance')}</TableHead>
-                      <TableHead className="text-right">{t('wallets.transactions')}</TableHead>
-                      <TableHead className="text-right">{t('wallets.actions')}</TableHead>
+                      <TableHead className="text-end">{t('wallets.balance')}</TableHead>
+                      <TableHead className="text-end">{t('wallets.transactions')}</TableHead>
+                      <TableHead className="text-end">{t('wallets.actions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -180,13 +181,13 @@ export function WalletsPage() {
                             {wallet.user.role}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-right font-bold text-lg">
+                        <TableCell className="text-end font-bold text-lg">
                           {formatCurrency(wallet.balance)}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           {wallet._count.transactions}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           <Button
                             variant="outline"
                             size="sm"

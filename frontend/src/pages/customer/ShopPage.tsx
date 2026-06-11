@@ -6,6 +6,7 @@ import { Navbar } from '@/components/customer/Navbar';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Search, BookOpen, Loader2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
@@ -17,6 +18,8 @@ export function ShopPage() {
   const [books, setBooks] = useState<Book[]>([]);
   const [filteredBooks, setFilteredBooks] = useState<Book[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedSection, setSelectedSection] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState('all');
   const [cartCount, setCartCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const { user } = useAuth();
@@ -27,14 +30,22 @@ export function ShopPage() {
   }, []);
 
   useEffect(() => {
-    const filtered = books.filter(
-      (book) =>
+    const filtered = books.filter((book) => {
+      const matchesSearch =
         book.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         book.author.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        book.isbn.includes(searchQuery)
-    );
+        book.isbn.includes(searchQuery);
+
+      const matchesSection = selectedSection === 'all' || book.section === selectedSection;
+      const matchesCategory = selectedCategory === 'all' || book.category === selectedCategory;
+
+      return matchesSearch && matchesSection && matchesCategory;
+    });
     setFilteredBooks(filtered);
-  }, [searchQuery, books]);
+  }, [searchQuery, selectedSection, selectedCategory, books]);
+
+  const uniqueSections = Array.from(new Set(books.map((b) => b.section).filter(Boolean))) as string[];
+  const uniqueCategories = Array.from(new Set(books.map((b) => b.category).filter(Boolean))) as string[];
 
   const fetchBooks = async () => {
     try {
@@ -74,7 +85,7 @@ export function ShopPage() {
           <p className="text-muted-foreground">{t('shop.description')}</p>
         </div>
 
-        <div className="flex gap-2 mb-6">
+        <div className="flex flex-col md:flex-row gap-2 mb-6">
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -84,8 +95,42 @@ export function ShopPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
-          {searchQuery && (
-            <Button variant="ghost" onClick={() => setSearchQuery('')}>
+          
+          <div className="flex gap-2 w-full md:w-auto">
+            <Select value={selectedSection} onValueChange={setSelectedSection}>
+              <SelectTrigger className="w-full md:w-[180px]">
+                <SelectValue placeholder={t('shop.all_sections')} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t('shop.all_sections')}</SelectItem>
+                {uniqueSections.map((s) => (
+                  <SelectItem key={s} value={s}>{s}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+              <SelectTrigger className="w-full md:w-[180px]">
+                <SelectValue placeholder={t('shop.all_categories')} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t('shop.all_categories')}</SelectItem>
+                {uniqueCategories.map((c) => (
+                  <SelectItem key={c} value={c}>{c}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {(searchQuery || selectedSection !== 'all' || selectedCategory !== 'all') && (
+            <Button 
+              variant="ghost" 
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedSection('all');
+                setSelectedCategory('all');
+              }}
+            >
               {t('common.cancel')}
             </Button>
           )}

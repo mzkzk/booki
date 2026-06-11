@@ -67,8 +67,10 @@
     "edit_book_desc": "قم بتحديث تفاصيل الكتاب أدناه.",
     "add_new_book_desc": "أدخل تفاصيل الكتاب الجديد لإضافته إلى المتجر.",
     "description": "إدارة مخزون متجرك",
-    "cover_image_url": "رابط صورة الغلاف",
-    "isbn": "رقم ISBN",
+    "cover_image_url": "صورة الغلاف",
+    "section": "القسم",
+    "category": "التصنيف",
+    "isbn": "رقم الـ ISBN",
     "delete_confirm_title": "هل أنت متأكد؟",
     "delete_confirm_desc": "سيتم حذف هذا الكتاب نهائياً. لا يمكن التراجع عن هذا الإجراء."
   },
@@ -118,7 +120,7 @@
     "generated_codes": "الأكواد المُنشأة:",
     "done": "تم",
     "num_codes": "عدد الأكواد (الحد الأقصى 100)",
-    "amount_per_code": "المبلغ لكل كود ($)",
+    "amount_per_code": "المبلغ لكل كود (LYD)",
     "expiration_date": "تاريخ الانتهاء (اختياري)",
     "generating": "جاري الإنشاء..."
   },
@@ -144,7 +146,7 @@
     "transaction_type": "نوع المعاملة",
     "credit": "إيداع",
     "debit": "خصم",
-    "amount": "المبلغ ($)",
+    "amount": "المبلغ (LYD)",
     "reason": "السبب",
     "processing": "جاري المعالجة...",
     "process": "معالجة"
@@ -157,7 +159,11 @@
     "out_of_stock": "نفدت الكمية",
     "no_books": "لا توجد كتب متاحة حالياً",
     "balance": "الرصيد",
-    "try_adjusting": "جرب تعديل بحثك"
+    "try_adjusting": "جرب تعديل بحثك",
+    "all_sections": "جميع الأقسام",
+    "all_categories": "جميع التصنيفات",
+    "section": "القسم",
+    "category": "التصنيف"
   },
   "cart": {
     "title": "سلة المشتريات",
@@ -176,8 +182,18 @@
     "redeem_code": "شحن كود",
     "enter_code": "أدخل الكود هنا",
     "redeem": "شحن",
+    "from_date": "من تاريخ",
+    "to_date": "إلى تاريخ",
+    "clear_filters": "مسح التصفية",
     "transaction_history": "سجل المعاملات",
-    "no_transactions": "لا توجد معاملات حتى الآن",
+    "no_transactions": "لا توجد معاملات بعد",
+    "reasons": {
+      "TOPUP": "شحن رصيد",
+      "REFUND": "استرجاع مالي",
+      "PURCHASE": "شراء",
+      "REDEEM": "كود شحن",
+      "ADMIN_RECHARGE": "تعبئة إدارية"
+    },
     "available_funds": "رصيدك المتاح",
     "balance_description": "استخدم رصيدك لشراء الكتب من المتجر",
     "redeem_description": "أدخل كود الشحن لإضافة رصيد إلى محفظتك",
@@ -213,5 +229,27 @@
     "only_left": "متبقي {{count}} فقط",
     "add_to_cart": "إضافة للسلة",
     "added": "تمت الإضافة"
+  },
+  "toast": {
+    "error": "خطأ",
+    "success": "نجاح",
+    "copied": "تم النسخ!",
+    "failed_load_books": "فشل في تحميل الكتب",
+    "book_updated": "تم تحديث الكتاب بنجاح",
+    "book_created": "تمت إضافة الكتاب بنجاح",
+    "book_deleted": "تم حذف الكتاب بنجاح",
+    "failed_save_book": "فشل في حفظ الكتاب",
+    "failed_load_codes": "فشل في تحميل الأكواد",
+    "generated_codes": "تم إنشاء {{count}} كود شحن بنجاح",
+    "copied_clipboard": "تم نسخ الكود إلى الحافظة",
+    "failed_load_orders": "فشل في تحميل الطلبات",
+    "order_refunded": "تم استرجاع مبلغ الطلب بنجاح",
+    "failed_load_wallets": "فشل في تحميل المحافظ",
+    "failed_load_wallet": "فشل في تحميل بيانات المحفظة",
+    "failed_load_cart": "فشل في تحميل السلة",
+    "failed_update_cart": "فشل في تحديث السلة",
+    "failed_clear_cart": "فشل في تفريغ السلة",
+    "order_placed": "تم إتمام الطلب بنجاح!",
+    "wallet_updated": "تم تحديث المحفظة بنجاح"
   }
 }

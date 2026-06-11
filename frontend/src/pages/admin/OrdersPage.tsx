@@ -45,7 +45,7 @@ export function OrdersAdminPage() {
       const { data } = await api.get('/orders');
       setOrders(data);
     } catch (error) {
-      toast({ title: 'Error', description: 'Failed to load orders', variant: 'destructive' });
+      toast({ title: t('toast.error'), description: t('toast.failed_load_orders'), variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
@@ -60,12 +60,12 @@ export function OrdersAdminPage() {
     if (!refundingOrder) return;
     try {
       await api.post(`/orders/${refundingOrder.id}/refund`);
-      toast({ title: 'Success', description: 'Order refunded successfully' });
+      toast({ title: t('toast.success'), description: t('toast.order_refunded'), variant: 'success' });
       fetchOrders();
     } catch (error: any) {
       toast({
-        title: 'Error',
-        description: error.response?.data?.error || 'Failed to refund order',
+        title: t('toast.error'),
+        description: error.response?.data?.error || t('toast.failed_load_orders'),
         variant: 'destructive',
       });
     } finally {
@@ -122,10 +122,10 @@ export function OrdersAdminPage() {
                       <TableHead>{t('orders.order_id')}</TableHead>
                       <TableHead>{t('orders.customer')}</TableHead>
                       <TableHead>{t('orders.items')}</TableHead>
-                      <TableHead className="text-right">{t('orders.total')}</TableHead>
+                      <TableHead className="text-end">{t('orders.total')}</TableHead>
                       <TableHead>{t('orders.status')}</TableHead>
                       <TableHead>{t('orders.date')}</TableHead>
-                      <TableHead className="text-right">{t('orders.actions')}</TableHead>
+                      <TableHead className="text-end">{t('orders.actions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -150,14 +150,14 @@ export function OrdersAdminPage() {
                             ))}
                           </div>
                         </TableCell>
-                        <TableCell className="text-right font-bold">
+                        <TableCell className="text-end font-bold">
                           {formatCurrency(order.total)}
                         </TableCell>
                         <TableCell>{getStatusBadge(order.status)}</TableCell>
                         <TableCell className="text-sm whitespace-nowrap">
                           {formatDate(order.createdAt)}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           {order.status === 'COMPLETED' && (
                             <Button
                               variant="outline"

@@ -50,7 +50,7 @@ export function CodesPage() {
       const { data } = await api.get('/redeem/codes');
       setCodes(data);
     } catch (error) {
-      toast({ title: 'Error', description: 'Failed to load codes', variant: 'destructive' });
+      toast({ title: t('toast.error'), description: t('toast.failed_load_codes'), variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
@@ -70,12 +70,12 @@ export function CodesPage() {
 
       const { data } = await api.post('/redeem/codes', payload);
       setGeneratedCodes(data.codes);
-      toast({ title: 'Success', description: `Generated ${data.count} redeem codes` });
+      toast({ title: t('toast.success'), description: t('toast.generated_codes', { count: data.count }), variant: 'success' });
       fetchCodes();
     } catch (error: any) {
       toast({
-        title: 'Error',
-        description: error.response?.data?.error || 'Failed to generate codes',
+        title: t('toast.error'),
+        description: error.response?.data?.error || t('toast.failed_load_codes'),
         variant: 'destructive',
       });
     } finally {
@@ -86,7 +86,7 @@ export function CodesPage() {
   const copyToClipboard = (code: string) => {
     navigator.clipboard.writeText(code);
     setCopiedCode(code);
-    toast({ title: 'Copied!', description: 'Code copied to clipboard' });
+    toast({ title: t('toast.copied'), description: t('toast.copied_clipboard'), variant: 'success' });
     setTimeout(() => setCopiedCode(null), 2000);
   };
 
@@ -121,21 +121,34 @@ export function CodesPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t('codes.code')}</TableHead>
-                      <TableHead className="text-right">{t('codes.value')}</TableHead>
+                      <TableHead className="text-end">{t('codes.value')}</TableHead>
                       <TableHead>{t('codes.status')}</TableHead>
                       <TableHead>{t('codes.used_by')}</TableHead>
                       <TableHead>{t('codes.used_at')}</TableHead>
                       <TableHead>{t('codes.created_at')}</TableHead>
-                      <TableHead className="text-right">{t('codes.actions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {codes.map((code) => (
                       <TableRow key={code.id}>
-                        <TableCell className="font-mono text-sm font-medium">
-                          {code.code}
+                        <TableCell className="font-mono text-sm font-medium whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <span>{code.code}</span>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              onClick={() => copyToClipboard(code.code)}
+                            >
+                              {copiedCode === code.code ? (
+                                <Check className="h-4 w-4 text-green-500" />
+                              ) : (
+                                <Copy className="h-4 w-4" />
+                              )}
+                            </Button>
+                          </div>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           {formatCurrency(code.amount)}
                         </TableCell>
                         <TableCell>
@@ -155,19 +168,6 @@ export function CodesPage() {
                         </TableCell>
                         <TableCell className="text-sm whitespace-nowrap">
                           {formatDate(code.createdAt)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => copyToClipboard(code.code)}
-                          >
-                            {copiedCode === code.code ? (
-                              <Check className="h-4 w-4 text-green-500" />
-                            ) : (
-                              <Copy className="h-4 w-4" />
-                            )}
-                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}

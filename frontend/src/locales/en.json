@@ -67,7 +67,9 @@
     "edit_book_desc": "Update the book details below.",
     "add_new_book_desc": "Fill in the details to add a new book to the store.",
     "description": "Manage your store's inventory",
-    "cover_image_url": "Cover Image URL",
+    "cover_image_url": "Cover Image",
+    "section": "Section",
+    "category": "Category",
     "isbn": "ISBN",
     "delete_confirm_title": "Are you sure?",
     "delete_confirm_desc": "This will permanently delete this book. This action cannot be undone."
@@ -118,7 +120,7 @@
     "generated_codes": "Generated Codes:",
     "done": "Done",
     "num_codes": "Number of Codes (max 100)",
-    "amount_per_code": "Amount per Code ($)",
+    "amount_per_code": "Amount per Code (LYD)",
     "expiration_date": "Expiration Date (optional)",
     "generating": "Generating..."
   },
@@ -144,7 +146,7 @@
     "transaction_type": "Transaction Type",
     "credit": "Credit",
     "debit": "Debit",
-    "amount": "Amount ($)",
+    "amount": "Amount (LYD)",
     "reason": "Reason",
     "processing": "Processing...",
     "process": "Process"
@@ -157,7 +159,11 @@
     "out_of_stock": "Out of Stock",
     "no_books": "No books available at the moment",
     "balance": "Balance",
-    "try_adjusting": "Try adjusting your search"
+    "try_adjusting": "Try adjusting your search",
+    "all_sections": "All Sections",
+    "all_categories": "All Categories",
+    "section": "Section",
+    "category": "Category"
   },
   "cart": {
     "title": "Your Cart",
@@ -176,8 +182,18 @@
     "redeem_code": "Redeem Code",
     "enter_code": "Enter code here",
     "redeem": "Redeem",
+    "from_date": "From date",
+    "to_date": "To date",
+    "clear_filters": "Clear",
     "transaction_history": "Transaction History",
     "no_transactions": "No transactions yet",
+    "reasons": {
+      "TOPUP": "Topup",
+      "REFUND": "Refund",
+      "PURCHASE": "Purchase",
+      "REDEEM": "Redeem Code",
+      "ADMIN_RECHARGE": "Admin Recharge"
+    },
     "available_funds": "Your available funds",
     "balance_description": "Use your balance to purchase books from the store",
     "redeem_description": "Enter a redeem code to add funds to your wallet",
@@ -213,5 +229,27 @@
     "only_left": "Only {{count}} left",
     "add_to_cart": "Add to Cart",
     "added": "Added"
+  },
+  "toast": {
+    "error": "Error",
+    "success": "Success",
+    "copied": "Copied!",
+    "failed_load_books": "Failed to load books",
+    "book_updated": "Book updated successfully",
+    "book_created": "Book created successfully",
+    "book_deleted": "Book deleted successfully",
+    "failed_save_book": "Failed to save book",
+    "failed_load_codes": "Failed to load codes",
+    "generated_codes": "Generated {{count}} redeem codes",
+    "copied_clipboard": "Code copied to clipboard",
+    "failed_load_orders": "Failed to load orders",
+    "order_refunded": "Order refunded successfully",
+    "failed_load_wallets": "Failed to load wallets",
+    "failed_load_wallet": "Failed to load wallet",
+    "failed_load_cart": "Failed to load cart",
+    "failed_update_cart": "Failed to update cart",
+    "failed_clear_cart": "Failed to clear cart",
+    "order_placed": "Order placed successfully!",
+    "wallet_updated": "Wallet updated successfully"
   }
 }

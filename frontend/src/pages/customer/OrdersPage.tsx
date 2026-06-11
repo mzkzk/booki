@@ -105,7 +105,7 @@ export function OrdersPage() {
                             <p className="text-xs text-muted-foreground">{item.book.author}</p>
                           </div>
                         </div>
-                        <div className="text-right">
+                        <div className="text-end">
                           <p className="text-sm font-medium">{formatCurrency(item.unitPrice)}</p>
                           <p className="text-xs text-muted-foreground">{t('orders.qty')}: {item.quantity}</p>
                         </div>

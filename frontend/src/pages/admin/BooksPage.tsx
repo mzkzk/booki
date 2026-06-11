@@ -32,7 +32,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Plus, Pencil, Trash2, Search, Loader2, BookOpen } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, Loader2, BookOpen, ImageUp } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import { useToast } from '@/hooks/useToast';
 import type { Book } from '@/types';
@@ -56,7 +56,11 @@ export function BooksPage() {
     stock: '',
     description: '',
     coverImage: '',
+    section: '',
+    category: '',
   });
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -79,7 +83,7 @@ export function BooksPage() {
       setBooks(data);
       setFilteredBooks(data);
     } catch (error) {
-      toast({ title: 'Error', description: 'Failed to load books', variant: 'destructive' });
+      toast({ title: t('toast.error'), description: t('toast.failed_load_books'), variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
@@ -95,7 +99,11 @@ export function BooksPage() {
       stock: '',
       description: '',
       coverImage: '',
+      section: '',
+      category: '',
     });
+    setSelectedFile(null);
+    setImagePreview(null);
     setDialogOpen(true);
   };
 
@@ -109,33 +117,55 @@ export function BooksPage() {
       stock: book.stock.toString(),
       description: book.description || '',
       coverImage: book.coverImage || '',
+      section: book.section || '',
+      category: book.category || '',
     });
+    setSelectedFile(null);
+    setImagePreview(book.coverImage || null);
     setDialogOpen(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      let coverImagePath = formData.coverImage;
+
+      // If a new file was selected, upload it first
+      if (selectedFile) {
+        const uploadData = new FormData();
+        uploadData.append('image', selectedFile);
+        const { data: uploadResult } = await api.post('/upload', uploadData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        coverImagePath = uploadResult.url;
+      }
+
       const payload = {
         ...formData,
+        coverImage: coverImagePath,
         price: Math.round(parseFloat(formData.price) * 100),
         stock: parseInt(formData.stock),
       };
 
       if (editingBook) {
         await api.put(`/books/${editingBook.id}`, payload);
-        toast({ title: 'Success', description: 'Book updated successfully' });
+        toast({ title: t('toast.success'), description: t('toast.book_updated'), variant: 'success' });
       } else {
         await api.post('/books', payload);
-        toast({ title: 'Success', description: 'Book created successfully' });
+        toast({ title: t('toast.success'), description: t('toast.book_created'), variant: 'success' });
       }
 
       setDialogOpen(false);
       fetchBooks();
     } catch (error: any) {
+      const errorData = error.response?.data;
+      let errorMsg = errorData?.error || t('toast.failed_save_book');
+      if (errorData?.details?.length) {
+        errorMsg = errorData.details.map((d: any) => `${d.path}: ${d.message}`).join('\n');
+      }
       toast({
-        title: 'Error',
-        description: error.response?.data?.error || 'Failed to save book',
+        title: t('toast.error'),
+        description: errorMsg,
         variant: 'destructive',
       });
     }
@@ -150,12 +180,12 @@ export function BooksPage() {
     if (!deletingBook) return;
     try {
       await api.delete(`/books/${deletingBook.id}`);
-      toast({ title: 'Success', description: 'Book deleted successfully' });
+      toast({ title: t('toast.success'), description: t('toast.book_deleted'), variant: 'success' });
       fetchBooks();
     } catch (error: any) {
       toast({
-        title: 'Error',
-        description: error.response?.data?.error || 'Failed to delete book',
+        title: t('toast.error'),
+        description: error.response?.data?.error || t('toast.failed_save_book'),
         variant: 'destructive',
       });
     } finally {
@@ -209,9 +239,9 @@ export function BooksPage() {
                       <TableHead>{t('books.book_title')}</TableHead>
                       <TableHead>{t('books.author')}</TableHead>
                       <TableHead>ISBN</TableHead>
-                      <TableHead className="text-right">{t('books.price')}</TableHead>
-                      <TableHead className="text-right">{t('books.stock')}</TableHead>
-                      <TableHead className="text-right">{t('books.actions')}</TableHead>
+                      <TableHead className="text-end">{t('books.price')}</TableHead>
+                      <TableHead className="text-end">{t('books.stock')}</TableHead>
+                      <TableHead className="text-end">{t('books.actions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -220,13 +250,13 @@ export function BooksPage() {
                         <TableCell className="font-medium">{book.title}</TableCell>
                         <TableCell>{book.author}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{book.isbn}</TableCell>
-                        <TableCell className="text-right">{formatCurrency(book.price)}</TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">{formatCurrency(book.price)}</TableCell>
+                        <TableCell className="text-end">
                           <Badge variant={book.stock < 5 ? 'destructive' : 'secondary'}>
                             {book.stock}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           <div className="flex justify-end gap-2">
                             <Button
                               variant="ghost"
@@ -299,7 +329,7 @@ export function BooksPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="price">{t('books.price')} ($)</Label>
+                  <Label htmlFor="price">{t('books.price')} (LYD)</Label>
                   <Input
                     id="price"
                     type="number"
@@ -331,14 +361,56 @@ export function BooksPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="coverImage">{t('books.cover_image_url')}</Label>
-                <Input
-                  id="coverImage"
-                  type="url"
-                  value={formData.coverImage}
-                  onChange={(e) => setFormData({ ...formData, coverImage: e.target.value })}
-                  placeholder="https://..."
-                />
+                <Label>{t('books.cover_image_url')}</Label>
+                <div className="flex items-center gap-3">
+                  <label
+                    htmlFor="coverImageFile"
+                    className="flex items-center gap-2 px-4 py-2 rounded-md border border-dashed border-muted-foreground/40 cursor-pointer hover:bg-muted/50 transition-colors text-sm font-medium text-muted-foreground"
+                  >
+                    <ImageUp className="h-4 w-4" />
+                    {selectedFile ? selectedFile.name : t('books.cover_image_url')}
+                  </label>
+                  <input
+                    id="coverImageFile"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setSelectedFile(file);
+                        setImagePreview(URL.createObjectURL(file));
+                      }
+                    }}
+                  />
+                </div>
+                {(imagePreview || formData.coverImage) && (
+                  <div className="mt-2 rounded-lg overflow-hidden border border-border w-24 h-32">
+                    <img
+                      src={imagePreview || formData.coverImage}
+                      alt="Preview"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="section">{t('books.section') || 'Section'}</Label>
+                  <Input
+                    id="section"
+                    value={formData.section}
+                    onChange={(e) => setFormData({ ...formData, section: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="category">{t('books.category') || 'Category'}</Label>
+                  <Input
+                    id="category"
+                    value={formData.category}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                  />
+                </div>
               </div>
             </div>
             <DialogFooter>
