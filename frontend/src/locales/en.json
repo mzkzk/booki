@@ -10,6 +10,7 @@
     "submit_register": "Sign Up",
     "no_account": "Don't have an account?",
     "has_account": "Already have an account?",
+    "have_account": "Already have an account?",
     "placeholder_name": "John Doe",
     "placeholder_email": "you@example.com",
     "placeholder_password": "••••••••",
@@ -25,6 +26,7 @@
     "books": "Books",
     "codes": "Redeem Codes",
     "wallets": "Wallets",
+    "users": "Users",
     "logout": "Logout",
     "login": "Login",
     "admin_panel": "Admin Panel"
@@ -87,6 +89,10 @@
     "view_details": "View Details",
     "no_orders": "No orders yet",
     "status_completed": "Completed",
+    "status_purchased": "Purchased",
+    "status_purchased_msg": "Purchased, preparing to ship",
+    "status_shipped": "Shipped",
+    "status_shipped_msg": "Shipped, on the way",
     "status_refunded": "Refunded",
     "status_pending": "Pending",
     "status_cancelled": "Cancelled",
@@ -98,7 +104,10 @@
     "order": "Order",
     "qty": "Qty",
     "start_shopping": "Start shopping to see your orders here",
-    "no_orders_customer": "No orders yet"
+    "no_orders_customer": "No orders yet",
+    "order_details": "Order Details",
+    "change_status": "Change Status",
+    "mark_shipped": "Mark Shipped"
   },
   "codes": {
     "title": "Redeem Codes",
@@ -251,5 +260,25 @@
     "failed_clear_cart": "Failed to clear cart",
     "order_placed": "Order placed successfully!",
     "wallet_updated": "Wallet updated successfully"
+  },
+  "users": {
+    "title": "Users Management",
+    "search": "Search by name or email...",
+    "user": "User",
+    "role": "Role",
+    "status": "Status",
+    "date": "Joined Date",
+    "actions": "Actions",
+    "no_users": "No users found",
+    "active": "Active",
+    "inactive": "Inactive",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "cannot_deactivate_admin": "Cannot deactivate an admin account",
+    "cannot_delete_admin": "Cannot delete an admin account",
+    "edit_user": "Edit User Details",
+    "password_hint": "Leave blank to keep current password",
+    "delete_confirm_title": "Delete User?",
+    "delete_confirm_desc": "This will permanently delete the user account, wallet, and related orders. This action cannot be undone."
   }
 }

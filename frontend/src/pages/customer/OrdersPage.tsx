@@ -31,6 +31,10 @@ export function OrdersPage() {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
+      case 'PURCHASED':
+        return <PackageCheck className="h-4 w-4 text-green-500" />;
+      case 'SHIPPED':
+        return <Package className="h-4 w-4 text-blue-500" />;
       case 'COMPLETED':
         return <PackageCheck className="h-4 w-4 text-green-500" />;
       case 'REFUNDED':
@@ -44,6 +48,10 @@ export function OrdersPage() {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
+      case 'PURCHASED':
+        return <Badge variant="success" className="bg-green-600 hover:bg-green-700">{t('orders.status_purchased')}</Badge>;
+      case 'SHIPPED':
+        return <Badge variant="default" className="bg-blue-600 hover:bg-blue-700">{t('orders.status_shipped')}</Badge>;
       case 'COMPLETED':
         return <Badge variant="success">{t('orders.status_completed')}</Badge>;
       case 'REFUNDED':
@@ -91,6 +99,11 @@ export function OrdersPage() {
                       {getStatusBadge(order.status)}
                     </div>
                   </div>
+                  {(order.status === 'PURCHASED' || order.status === 'SHIPPED') && (
+                    <div className="mt-3 text-sm font-medium text-muted-foreground bg-muted/50 p-2 rounded-md">
+                      {order.status === 'PURCHASED' ? t('orders.status_purchased_msg') : t('orders.status_shipped_msg')}
+                    </div>
+                  )}
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">

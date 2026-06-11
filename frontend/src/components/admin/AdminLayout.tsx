@@ -46,6 +46,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     { path: '/admin/orders', label: t('nav.orders'), icon: ShoppingCart },
     { path: '/admin/codes', label: t('nav.codes'), icon: Gift },
     { path: '/admin/wallets', label: t('nav.wallets'), icon: Wallet },
+    { path: '/admin/users', label: t('nav.users', { defaultValue: 'Users' }), icon: Users },
   ];
 
   const handleLogout = async () => {

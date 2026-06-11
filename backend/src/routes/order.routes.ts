@@ -4,6 +4,7 @@ import {
   getMyOrders,
   getOrders,
   refund,
+  updateStatus,
 } from '../controllers/order.controller';
 import { authenticate, authorize } from '../middleware/auth';
 import { validate } from '../middleware/validate';
@@ -17,5 +18,6 @@ router.post('/', validate(createOrderSchema), placeOrder);
 router.get('/my', getMyOrders);
 router.get('/', authorize('ADMIN'), getOrders);
 router.post('/:id/refund', authorize('ADMIN'), refund);
+router.put('/:id/status', authorize('ADMIN'), updateStatus);
 
 export default router;

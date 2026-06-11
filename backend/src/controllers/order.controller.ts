@@ -5,6 +5,7 @@ import {
   refundOrder,
   getUserOrders,
   getAllOrders,
+  updateOrderStatus,
 } from '../services/order.service';
 
 export async function placeOrder(
@@ -55,6 +56,20 @@ export async function refund(
   try {
     const result = await refundOrder(req.params.id, req.user!.userId);
     res.json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateStatus(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { status } = req.body;
+    const order = await updateOrderStatus(req.params.id, status);
+    res.json(order);
   } catch (error) {
     next(error);
   }

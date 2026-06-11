@@ -56,7 +56,7 @@ export async function createOrder(userId: string, cartItemIds: string[]) {
       data: {
         userId,
         total,
-        status: 'COMPLETED',
+        status: 'PURCHASED',
         items: {
           create: cartItems.map((item) => ({
             bookId: item.bookId,
@@ -124,8 +124,8 @@ export async function refundOrder(orderId: string, adminId: string) {
       throw Object.assign(new Error('Order already refunded'), { statusCode: 400 });
     }
 
-    if (order.status !== 'COMPLETED') {
-      throw Object.assign(new Error('Only completed orders can be refunded'), { statusCode: 400 });
+    if (order.status !== 'PURCHASED' && order.status !== 'SHIPPED') {
+      throw Object.assign(new Error('Only purchased or shipped orders can be refunded'), { statusCode: 400 });
     }
 
     if (!order.user.wallet) {
@@ -179,6 +179,30 @@ export async function getUserOrders(userId: string) {
 export async function getAllOrders() {
   return prisma.order.findMany({
     orderBy: { createdAt: 'desc' },
+    include: {
+      user: {
+        select: { name: true, email: true },
+      },
+      items: {
+        include: {
+          book: {
+            select: { title: true, author: true },
+          },
+        },
+      },
+    },
+  });
+}
+
+export async function updateOrderStatus(orderId: string, status: OrderStatus) {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) {
+    throw Object.assign(new Error('Order not found'), { statusCode: 404 });
+  }
+
+  return prisma.order.update({
+    where: { id: orderId },
+    data: { status },
     include: {
       user: {
         select: { name: true, email: true },

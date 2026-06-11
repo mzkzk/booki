@@ -45,7 +45,7 @@ export function DashboardPage() {
       const orders = ordersRes.data;
 
       const totalRevenue = orders
-        .filter((o: any) => o.status === 'COMPLETED')
+        .filter((o: any) => ['COMPLETED', 'PURCHASED', 'SHIPPED'].includes(o.status))
         .reduce((sum: number, o: any) => sum + o.total, 0);
 
       setStats({
@@ -149,12 +149,15 @@ export function DashboardPage() {
                           <p className="font-bold">{formatCurrency(order.total)}</p>
                           <Badge
                             variant={
-                              order.status === 'COMPLETED'
+                              ['COMPLETED', 'PURCHASED'].includes(order.status)
                                 ? 'success'
+                                : order.status === 'SHIPPED'
+                                ? 'default'
                                 : order.status === 'REFUNDED'
                                 ? 'warning'
                                 : 'default'
                             }
+                            className={order.status === 'SHIPPED' ? 'bg-blue-600 hover:bg-blue-700' : ''}
                           >
                             {t(`orders.status_${order.status.toLowerCase()}`)}
                           </Badge>

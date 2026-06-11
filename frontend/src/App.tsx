@@ -19,6 +19,7 @@ import { BooksPage } from '@/pages/admin/BooksPage';
 import { OrdersAdminPage } from '@/pages/admin/OrdersPage';
 import { CodesPage } from '@/pages/admin/CodesPage';
 import { WalletsPage } from '@/pages/admin/WalletsPage';
+import UsersPage from '@/pages/admin/UsersPage';
 
 function AppContent() {
   const { toasts, dismiss } = useToast();
@@ -94,6 +95,14 @@ function AppContent() {
           element={
             <ProtectedRoute allowedRoles={['ADMIN']}>
               <WalletsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <UsersPage />
             </ProtectedRoute>
           }
         />

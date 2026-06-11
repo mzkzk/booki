@@ -14,6 +14,7 @@ import walletRoutes from './routes/wallet.routes';
 import orderRoutes from './routes/order.routes';
 import redeemRoutes from './routes/redeem.routes';
 import uploadRoutes from './routes/upload.routes';
+import userRoutes from './routes/user.routes';
 
 const app = express();
 
@@ -43,6 +44,7 @@ app.use('/api/wallet', walletRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/redeem', redeemRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/users', userRoutes);
 
 // Error handler
 app.use(errorHandler);

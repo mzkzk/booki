@@ -10,6 +10,7 @@
     "submit_register": "تسجيل",
     "no_account": "ليس لديك حساب؟",
     "has_account": "لديك حساب بالفعل؟",
+    "have_account": "لديك حساب؟",
     "placeholder_name": "أحمد محمد",
     "placeholder_email": "you@example.com",
     "placeholder_password": "••••••••",
@@ -25,6 +26,7 @@
     "books": "الكتب",
     "codes": "أكواد الشحن",
     "wallets": "المحافظ",
+    "users": "المستخدمين",
     "logout": "تسجيل الخروج",
     "login": "تسجيل الدخول",
     "admin_panel": "لوحة الإدارة"
@@ -87,6 +89,10 @@
     "view_details": "عرض التفاصيل",
     "no_orders": "لا توجد طلبات حتى الآن",
     "status_completed": "مكتمل",
+    "status_purchased": "الشراء",
+    "status_purchased_msg": "تم الشراء وجاري شحن طلبك",
+    "status_shipped": "تم الشحن",
+    "status_shipped_msg": "تم الشحن والمنتجات في الطريق إليك",
     "status_refunded": "مسترجع",
     "status_pending": "قيد الانتظار",
     "status_cancelled": "ملغى",
@@ -98,7 +104,10 @@
     "order": "طلب",
     "qty": "الكمية",
     "start_shopping": "ابدأ التسوق لرؤية طلباتك هنا",
-    "no_orders_customer": "لا توجد طلبات حتى الآن"
+    "no_orders_customer": "لا توجد طلبات حتى الآن",
+    "order_details": "تفاصيل الطلب",
+    "change_status": "تغيير الحالة",
+    "mark_shipped": "تحديد كتم الشحن"
   },
   "codes": {
     "title": "أكواد الشحن",
@@ -251,5 +260,25 @@
     "failed_clear_cart": "فشل في تفريغ السلة",
     "order_placed": "تم إتمام الطلب بنجاح!",
     "wallet_updated": "تم تحديث المحفظة بنجاح"
+  },
+  "users": {
+    "title": "إدارة المستخدمين",
+    "search": "البحث بالاسم أو البريد الإلكتروني...",
+    "user": "المستخدم",
+    "role": "الصلاحية",
+    "status": "الحالة",
+    "date": "تاريخ الانضمام",
+    "actions": "الإجراءات",
+    "no_users": "لا يوجد مستخدمين",
+    "active": "نشط",
+    "inactive": "معطل",
+    "activate": "تنشيط",
+    "deactivate": "تعطيل",
+    "cannot_deactivate_admin": "لا يمكن تعطيل حساب مسؤول",
+    "cannot_delete_admin": "لا يمكن حذف حساب مسؤول",
+    "edit_user": "تعديل بيانات المستخدم",
+    "password_hint": "اتركه فارغاً للاحتفاظ بكلمة المرور الحالية",
+    "delete_confirm_title": "تأكيد حذف الحساب؟",
+    "delete_confirm_desc": "سيتم حذف الحساب بالكامل والمحفظة والطلبات المرتبطة به. لا يمكن التراجع عن هذا الإجراء."
   }
 }
