@@ -95,7 +95,7 @@ export function CodesPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">{t('codes.title')}</h2>
+            <h1 className="text-4xl md:text-[42px] font-extrabold tracking-tight mb-2">{t('codes.title')}</h1>
             <p className="text-muted-foreground">{t('codes.description')}</p>
           </div>
           <Button onClick={() => { setDialogOpen(true); setGeneratedCodes([]); }}>

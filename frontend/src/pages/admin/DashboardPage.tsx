@@ -93,7 +93,7 @@ export function DashboardPage() {
     <AdminLayout>
       <div className="space-y-6">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">{t('dashboard.title')}</h2>
+          <h1 className="text-4xl md:text-[42px] font-extrabold tracking-tight mb-2">{t('dashboard.title')}</h1>
           <p className="text-muted-foreground">{t('dashboard.overview')}</p>
         </div>
 

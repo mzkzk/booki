@@ -92,7 +92,7 @@ export function WalletPage() {
       <Navbar />
 
       <main className="container mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold mb-6">{t('wallet.title')}</h1>
+        <h1 className="text-4xl md:text-[42px] font-extrabold tracking-tight mb-6">{t('wallet.title')}</h1>
 
         {isLoading ? (
           <div className="flex justify-center py-20">

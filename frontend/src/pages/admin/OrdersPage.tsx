@@ -94,7 +94,7 @@ export function OrdersAdminPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">{t('orders.title')}</h2>
+            <h1 className="text-4xl md:text-[42px] font-extrabold tracking-tight mb-2">{t('orders.title')}</h1>
             <p className="text-muted-foreground">{t('orders.description')}</p>
           </div>
           <Button variant="outline" onClick={fetchOrders}>
