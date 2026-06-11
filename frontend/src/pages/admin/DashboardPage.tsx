@@ -136,7 +136,7 @@ export function DashboardPage() {
                       >
                         <div>
                           <p className="font-medium">
-                            Order #{order.id.slice(0, 8).toUpperCase()}
+                            {t('orders.order')} #{order.id.slice(0, 8).toUpperCase()}
                           </p>
                           <p className="text-sm text-muted-foreground">
                             {order.user.name} ({order.user.email})
@@ -156,7 +156,7 @@ export function DashboardPage() {
                                 : 'default'
                             }
                           >
-                            {order.status}
+                            {t(`orders.status_${order.status.toLowerCase()}`)}
                           </Badge>
                         </div>
                       </div>

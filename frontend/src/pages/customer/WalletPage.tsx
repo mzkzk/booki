@@ -166,10 +166,10 @@ export function WalletPage() {
                         <TableRow>
                           <TableHead>{t('wallet.date')}</TableHead>
                           <TableHead>{t('wallet.type')}</TableHead>
-                          <TableHead>Reason</TableHead>
-                          <TableHead>Description</TableHead>
+                          <TableHead>{t('wallet.reason')}</TableHead>
+                          <TableHead>{t('wallet.description_col')}</TableHead>
                           <TableHead className="text-right">{t('wallet.amount')}</TableHead>
-                          <TableHead className="text-right">Balance After</TableHead>
+                          <TableHead className="text-right">{t('wallet.balance_after')}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -178,7 +178,11 @@ export function WalletPage() {
                             <TableCell className="text-sm whitespace-nowrap">
                               {formatDate(tx.createdAt)}
                             </TableCell>
-                            <TableCell>{getTransactionBadge(tx.type)}</TableCell>
+                            <TableCell>
+                              <Badge variant={tx.type === 'CREDIT' ? 'success' : 'destructive'}>
+                                {t(`wallet.${tx.type.toLowerCase()}`)}
+                              </Badge>
+                            </TableCell>
                             <TableCell className="capitalize text-sm">{tx.reason.toLowerCase().replace('_', ' ')}</TableCell>
                             <TableCell className="text-sm max-w-xs truncate">
                               {tx.description || '-'}

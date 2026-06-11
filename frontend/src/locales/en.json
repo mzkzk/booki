@@ -155,7 +155,9 @@
     "search": "Search books...",
     "add_to_cart": "Add to Cart",
     "out_of_stock": "Out of Stock",
-    "no_books": "No books available at the moment"
+    "no_books": "No books available at the moment",
+    "balance": "Balance",
+    "try_adjusting": "Try adjusting your search"
   },
   "cart": {
     "title": "Your Cart",
