@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -28,6 +29,7 @@ import type { RedeemCode } from '@/types';
 import api from '@/lib/api';
 
 export function CodesPage() {
+  const { t } = useTranslation();
   const [codes, setCodes] = useState<RedeemCode[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -93,12 +95,12 @@ export function CodesPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Redeem Codes</h2>
-            <p className="text-muted-foreground">Generate and manage redeem codes</p>
+            <h2 className="text-3xl font-bold tracking-tight">{t('codes.title')}</h2>
+            <p className="text-muted-foreground">{t('codes.description')}</p>
           </div>
           <Button onClick={() => { setDialogOpen(true); setGeneratedCodes([]); }}>
             <Plus className="mr-2 h-4 w-4" />
-            Generate Codes
+            {t('codes.generate')}
           </Button>
         </div>
 
@@ -111,20 +113,20 @@ export function CodesPage() {
             ) : codes.length === 0 ? (
               <div className="text-center py-12">
                 <Gift className="h-12 w-12 mx-auto mb-2 text-muted-foreground opacity-20" />
-                <p className="text-muted-foreground">No redeem codes yet</p>
+                <p className="text-muted-foreground">{t('codes.no_codes')}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Code</TableHead>
-                      <TableHead className="text-right">Amount</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Used By</TableHead>
-                      <TableHead>Used At</TableHead>
-                      <TableHead>Created</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead>{t('codes.code')}</TableHead>
+                      <TableHead className="text-right">{t('codes.value')}</TableHead>
+                      <TableHead>{t('codes.status')}</TableHead>
+                      <TableHead>{t('codes.used_by')}</TableHead>
+                      <TableHead>{t('codes.used_at')}</TableHead>
+                      <TableHead>{t('codes.created_at')}</TableHead>
+                      <TableHead className="text-right">{t('codes.actions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -138,11 +140,11 @@ export function CodesPage() {
                         </TableCell>
                         <TableCell>
                           {code.isUsed ? (
-                            <Badge variant="secondary">Used</Badge>
+                            <Badge variant="secondary">{t('codes.used')}</Badge>
                           ) : code.expiresAt && new Date(code.expiresAt) < new Date() ? (
-                            <Badge variant="destructive">Expired</Badge>
+                            <Badge variant="destructive">{t('codes.expired')}</Badge>
                           ) : (
-                            <Badge variant="success">Active</Badge>
+                            <Badge variant="success">{t('codes.active')}</Badge>
                           )}
                         </TableCell>
                         <TableCell className="text-sm">
@@ -181,14 +183,14 @@ export function CodesPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Generate Redeem Codes</DialogTitle>
-            <DialogDescription>Create batch redeem codes for customers</DialogDescription>
+            <DialogTitle>{t('codes.generate_title')}</DialogTitle>
+            <DialogDescription>{t('codes.generate_desc')}</DialogDescription>
           </DialogHeader>
 
           {generatedCodes.length > 0 ? (
             <div className="space-y-4">
               <div className="rounded-lg bg-muted p-4 space-y-2">
-                <p className="font-medium">Generated Codes:</p>
+                <p className="font-medium">{t('codes.generated_codes')}</p>
                 {generatedCodes.map((code) => (
                   <div key={code} className="flex items-center justify-between bg-background rounded px-3 py-2">
                     <code className="font-mono text-sm">{code}</code>
@@ -200,7 +202,7 @@ export function CodesPage() {
               </div>
               <DialogFooter>
                 <Button onClick={() => { setDialogOpen(false); setGeneratedCodes([]); }}>
-                  Done
+                  {t('codes.done')}
                 </Button>
               </DialogFooter>
             </div>
@@ -208,7 +210,7 @@ export function CodesPage() {
             <form onSubmit={handleGenerate}>
               <div className="grid gap-4 py-4">
                 <div className="space-y-2">
-                  <Label htmlFor="count">Number of Codes (max 100)</Label>
+                  <Label htmlFor="count">{t('codes.num_codes')}</Label>
                   <Input
                     id="count"
                     type="number"
@@ -220,7 +222,7 @@ export function CodesPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="amount">Amount per Code ($)</Label>
+                  <Label htmlFor="amount">{t('codes.amount_per_code')}</Label>
                   <Input
                     id="amount"
                     type="number"
@@ -232,7 +234,7 @@ export function CodesPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="expiresAt">Expiration Date (optional)</Label>
+                  <Label htmlFor="expiresAt">{t('codes.expiration_date')}</Label>
                   <Input
                     id="expiresAt"
                     type="datetime-local"
@@ -243,16 +245,16 @@ export function CodesPage() {
               </div>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
-                  Cancel
+                  {t('common.cancel')}
                 </Button>
                 <Button type="submit" disabled={isGenerating}>
                   {isGenerating ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Generating...
+                      {t('codes.generating')}
                     </>
                   ) : (
-                    'Generate'
+                    t('codes.generate')
                   )}
                 </Button>
               </DialogFooter>

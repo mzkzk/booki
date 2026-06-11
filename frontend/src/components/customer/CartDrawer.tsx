@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +19,7 @@ interface CartDrawerProps {
 }
 
 export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
+  const { t } = useTranslation();
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -105,7 +107,7 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShoppingCart className="h-5 w-5" />
-            Shopping Cart ({items.length} items)
+            {t('cart.title')} ({items.length} {t('cart.items')})
           </DialogTitle>
         </DialogHeader>
 
@@ -116,7 +118,7 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
         ) : items.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <ShoppingCart className="h-12 w-12 mx-auto mb-2 opacity-20" />
-            <p>Your cart is empty</p>
+            <p>{t('cart.empty')}</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -166,13 +168,13 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
             <Separator />
 
             <div className="flex items-center justify-between text-lg font-bold">
-              <span>Total</span>
+              <span>{t('cart.total')}</span>
               <span>{formatCurrency(total)}</span>
             </div>
 
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={clearCart}>
-                Clear Cart
+                {t('cart.clear')}
               </Button>
               <Button className="flex-1" onClick={checkout} disabled={isCheckingOut}>
                 {isCheckingOut ? (

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ThemeLangToggle } from '@/components/ui/ThemeLangToggle';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -9,6 +11,7 @@ import { BookOpen, Loader2 } from 'lucide-react';
 import { handleApiError } from '@/lib/api';
 
 export function RegisterPage() {
+  const { t } = useTranslation();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,12 +26,12 @@ export function RegisterPage() {
     setError('');
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError(t('auth.passwords_do_not_match'));
       return;
     }
 
     if (password.length < 8) {
-      setError('Password must be at least 8 characters');
+      setError(t('auth.password_length'));
       return;
     }
 
@@ -45,14 +48,17 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
+    <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4 relative">
+      <div className="absolute top-4 end-4">
+        <ThemeLangToggle />
+      </div>
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-2">
             <BookOpen className="h-10 w-10 text-primary" />
           </div>
           <CardTitle className="text-2xl font-bold">BookStore</CardTitle>
-          <CardDescription>Create your account</CardDescription>
+          <CardDescription>{t('auth.register')}</CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
@@ -62,46 +68,50 @@ export function RegisterPage() {
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
+              <Label htmlFor="name">{t('auth.fullName')}</Label>
               <Input
                 id="name"
-                placeholder="John Doe"
+                placeholder={t('auth.placeholder_name')}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
+                className="text-start"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t('auth.email')}</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="you@example.com"
+                placeholder={t('auth.placeholder_email')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                className="text-start"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t('auth.password')}</Label>
               <Input
                 id="password"
                 type="password"
-                placeholder="••••••••"
+                placeholder={t('auth.placeholder_password')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                className="text-start"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm Password</Label>
+              <Label htmlFor="confirmPassword">{t('auth.confirmPassword')}</Label>
               <Input
                 id="confirmPassword"
                 type="password"
-                placeholder="••••••••"
+                placeholder={t('auth.placeholder_password')}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
+                className="text-start"
               />
             </div>
           </CardContent>
@@ -110,16 +120,16 @@ export function RegisterPage() {
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Creating account...
+                  {t('common.loading')}
                 </>
               ) : (
-                'Create Account'
+                t('auth.submit_register')
               )}
             </Button>
             <p className="text-sm text-muted-foreground text-center">
-              Already have an account?{' '}
+              {t('auth.have_account')}{' '}
               <Link to="/login" className="text-primary hover:underline">
-                Sign in
+                {t('auth.submit_login')}
               </Link>
             </p>
           </CardFooter>

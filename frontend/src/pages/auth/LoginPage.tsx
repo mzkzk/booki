@@ -7,8 +7,11 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { BookOpen, Loader2 } from 'lucide-react';
 import { handleApiError } from '@/lib/api';
+import { useTranslation } from 'react-i18next';
+import { ThemeLangToggle } from '@/components/ui/ThemeLangToggle';
 
 export function LoginPage() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -33,14 +36,17 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
+    <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4 relative">
+      <div className="absolute top-4 end-4">
+        <ThemeLangToggle />
+      </div>
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-2">
             <BookOpen className="h-10 w-10 text-primary" />
           </div>
           <CardTitle className="text-2xl font-bold">BookStore</CardTitle>
-          <CardDescription>Sign in to your account</CardDescription>
+          <CardDescription>{t('auth.login')}</CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
@@ -50,25 +56,27 @@ export function LoginPage() {
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t('auth.email')}</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="you@example.com"
+                placeholder={t('auth.placeholder_email')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                className="text-start"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t('auth.password')}</Label>
               <Input
                 id="password"
                 type="password"
-                placeholder="••••••••"
+                placeholder={t('auth.placeholder_password')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                className="text-start"
               />
             </div>
           </CardContent>
@@ -77,16 +85,16 @@ export function LoginPage() {
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Signing in...
+                  {t('common.loading')}
                 </>
               ) : (
-                'Sign In'
+                t('auth.submit_login')
               )}
             </Button>
             <p className="text-sm text-muted-foreground text-center">
-              Don't have an account?{' '}
+              {t('auth.no_account')}{' '}
               <Link to="/register" className="text-primary hover:underline">
-                Sign up
+                {t('auth.submit_register')}
               </Link>
             </p>
           </CardFooter>

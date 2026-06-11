@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +14,7 @@ interface BookCardProps {
 }
 
 export function BookCard({ book, onAddToCart }: BookCardProps) {
+  const { t } = useTranslation();
   const [isAdding, setIsAdding] = useState(false);
   const [added, setAdded] = useState(false);
 
@@ -51,11 +53,11 @@ export function BookCard({ book, onAddToCart }: BookCardProps) {
         <div className="flex items-center justify-between">
           <span className="text-xl font-bold text-primary">{formatCurrency(book.price)}</span>
           {outOfStock ? (
-            <Badge variant="destructive">Out of Stock</Badge>
+            <Badge variant="destructive">{t('book.out_of_stock')}</Badge>
           ) : book.stock < 5 ? (
-            <Badge variant="warning">Only {book.stock} left</Badge>
+            <Badge variant="warning">{t('book.only_left', { count: book.stock })}</Badge>
           ) : (
-            <Badge variant="secondary">In Stock</Badge>
+            <Badge variant="secondary">{t('book.in_stock')}</Badge>
           )}
         </div>
         <p className="text-xs text-muted-foreground mt-1">ISBN: {book.isbn}</p>
@@ -73,12 +75,12 @@ export function BookCard({ book, onAddToCart }: BookCardProps) {
           {added ? (
             <>
               <Check className="mr-2 h-4 w-4" />
-              Added
+              {t('book.added')}
             </>
           ) : (
             <>
               <ShoppingCart className="mr-2 h-4 w-4" />
-              Add to Cart
+              {t('book.add_to_cart')}
             </>
           )}
         </Button>

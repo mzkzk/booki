@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -46,6 +47,7 @@ interface WalletData {
 }
 
 export function WalletsPage() {
+  const { t } = useTranslation();
   const [wallets, setWallets] = useState<WalletData[]>([]);
   const [filteredWallets, setFilteredWallets] = useState<WalletData[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -119,12 +121,12 @@ export function WalletsPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Wallets</h2>
-            <p className="text-muted-foreground">Manage user wallets and balances</p>
+            <h2 className="text-3xl font-bold tracking-tight">{t('wallets.title')}</h2>
+            <p className="text-muted-foreground">{t('wallets.description')}</p>
           </div>
           <Button onClick={() => setDialogOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
-            Recharge User
+            {t('wallets.add_funds')}
           </Button>
         </div>
 
@@ -132,7 +134,7 @@ export function WalletsPage() {
           <div className="relative flex-1 max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search by name, email, or ID..."
+              placeholder={t('wallets.search_placeholder')}
               className="pl-10"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -149,18 +151,18 @@ export function WalletsPage() {
             ) : filteredWallets.length === 0 ? (
               <div className="text-center py-12">
                 <Wallet className="h-12 w-12 mx-auto mb-2 text-muted-foreground opacity-20" />
-                <p className="text-muted-foreground">No wallets found</p>
+                <p className="text-muted-foreground">{t('wallets.no_wallets')}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>User</TableHead>
-                      <TableHead>Role</TableHead>
-                      <TableHead className="text-right">Balance</TableHead>
-                      <TableHead className="text-right">Transactions</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead>{t('wallets.user')}</TableHead>
+                      <TableHead>{t('wallets.role')}</TableHead>
+                      <TableHead className="text-right">{t('wallets.balance')}</TableHead>
+                      <TableHead className="text-right">{t('wallets.transactions')}</TableHead>
+                      <TableHead className="text-right">{t('wallets.actions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -194,7 +196,7 @@ export function WalletsPage() {
                             }}
                           >
                             <Plus className="mr-1 h-3 w-3" />
-                            Recharge
+                            {t('wallets.recharge')}
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -211,16 +213,16 @@ export function WalletsPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Recharge User Wallet</DialogTitle>
-            <DialogDescription>Credit or debit a user's wallet balance</DialogDescription>
+            <DialogTitle>{t('wallets.recharge_title')}</DialogTitle>
+            <DialogDescription>{t('wallets.recharge_desc')}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleRecharge}>
             <div className="grid gap-4 py-4">
               <div className="space-y-2">
-                <Label htmlFor="userIdentifier">User ID or Email</Label>
+                <Label htmlFor="userIdentifier">{t('wallets.user_id_or_email')}</Label>
                 <Input
                   id="userIdentifier"
-                  placeholder="user@example.com or user-id"
+                  placeholder={t('wallets.recharge_user_id')}
                   value={rechargeData.userIdentifier}
                   onChange={(e) => setRechargeData({ ...rechargeData, userIdentifier: e.target.value })}
                   required
@@ -228,7 +230,7 @@ export function WalletsPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="type">Transaction Type</Label>
+                  <Label htmlFor="type">{t('wallets.transaction_type')}</Label>
                   <Select
                     value={rechargeData.type}
                     onValueChange={(value) => setRechargeData({ ...rechargeData, type: value })}
@@ -240,20 +242,20 @@ export function WalletsPage() {
                       <SelectItem value="CREDIT">
                         <span className="flex items-center gap-2">
                           <Plus className="h-3 w-3 text-green-500" />
-                          Credit
+                          {t('wallets.credit')}
                         </span>
                       </SelectItem>
                       <SelectItem value="DEBIT">
                         <span className="flex items-center gap-2">
                           <Minus className="h-3 w-3 text-red-500" />
-                          Debit
+                          {t('wallets.debit')}
                         </span>
                       </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="amount">Amount ($)</Label>
+                  <Label htmlFor="amount">{t('wallets.amount')}</Label>
                   <Input
                     id="amount"
                     type="number"
@@ -266,10 +268,10 @@ export function WalletsPage() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="reason">Reason</Label>
+                <Label htmlFor="reason">{t('wallets.reason')}</Label>
                 <Input
                   id="reason"
-                  placeholder="e.g., Bonus, Correction, Promotion"
+                  placeholder={t('wallets.recharge_reason')}
                   value={rechargeData.reason}
                   onChange={(e) => setRechargeData({ ...rechargeData, reason: e.target.value })}
                   required
@@ -278,16 +280,16 @@ export function WalletsPage() {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button type="submit" disabled={isProcessing}>
                 {isProcessing ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Processing...
+                    {t('wallets.processing')}
                   </>
                 ) : (
-                  'Process'
+                  t('wallets.process')
                 )}
               </Button>
             </DialogFooter>

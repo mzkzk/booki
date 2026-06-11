@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -28,6 +29,7 @@ import type { Order } from '@/types';
 import api from '@/lib/api';
 
 export function OrdersAdminPage() {
+  const { t } = useTranslation();
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refundDialogOpen, setRefundDialogOpen] = useState(false);
@@ -75,13 +77,13 @@ export function OrdersAdminPage() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'COMPLETED':
-        return <Badge variant="success">Completed</Badge>;
+        return <Badge variant="success">{t('orders.status_completed')}</Badge>;
       case 'REFUNDED':
-        return <Badge variant="warning">Refunded</Badge>;
+        return <Badge variant="warning">{t('orders.status_refunded')}</Badge>;
       case 'PENDING':
-        return <Badge variant="default">Pending</Badge>;
+        return <Badge variant="default">{t('orders.status_pending')}</Badge>;
       case 'CANCELLED':
-        return <Badge variant="destructive">Cancelled</Badge>;
+        return <Badge variant="destructive">{t('orders.status_cancelled')}</Badge>;
       default:
         return <Badge>{status}</Badge>;
     }
@@ -92,12 +94,12 @@ export function OrdersAdminPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Orders</h2>
-            <p className="text-muted-foreground">Manage customer orders</p>
+            <h2 className="text-3xl font-bold tracking-tight">{t('orders.title')}</h2>
+            <p className="text-muted-foreground">{t('orders.description')}</p>
           </div>
           <Button variant="outline" onClick={fetchOrders}>
             <RefreshCcw className="mr-2 h-4 w-4" />
-            Refresh
+            {t('common.refresh')}
           </Button>
         </div>
 
@@ -110,20 +112,20 @@ export function OrdersAdminPage() {
             ) : orders.length === 0 ? (
               <div className="text-center py-12">
                 <ShoppingCart className="h-12 w-12 mx-auto mb-2 text-muted-foreground opacity-20" />
-                <p className="text-muted-foreground">No orders yet</p>
+                <p className="text-muted-foreground">{t('orders.no_orders')}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Order ID</TableHead>
-                      <TableHead>Customer</TableHead>
-                      <TableHead>Items</TableHead>
-                      <TableHead className="text-right">Total</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead>{t('orders.order_id')}</TableHead>
+                      <TableHead>{t('orders.customer')}</TableHead>
+                      <TableHead>{t('orders.items')}</TableHead>
+                      <TableHead className="text-right">{t('orders.total')}</TableHead>
+                      <TableHead>{t('orders.status')}</TableHead>
+                      <TableHead>{t('orders.date')}</TableHead>
+                      <TableHead className="text-right">{t('orders.actions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -163,7 +165,7 @@ export function OrdersAdminPage() {
                               onClick={() => confirmRefund(order)}
                             >
                               <RefreshCcw className="mr-2 h-3 w-3" />
-                              Refund
+                              {t('orders.refund')}
                             </Button>
                           )}
                         </TableCell>
@@ -181,16 +183,15 @@ export function OrdersAdminPage() {
       <AlertDialog open={refundDialogOpen} onOpenChange={setRefundDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Refund Order?</AlertDialogTitle>
+            <AlertDialogTitle>{t('orders.refund_confirm_title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will refund {formatCurrency(refundingOrder?.total || 0)} to{' '}
-              {refundingOrder?.user?.name}'s wallet and restore stock. This action cannot be undone.
+              {t('orders.refund_confirm_desc')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={handleRefund} className="bg-yellow-600 text-white hover:bg-yellow-700">
-              Confirm Refund
+              {t('orders.confirm_refund')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

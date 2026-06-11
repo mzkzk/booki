@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navbar } from '@/components/customer/Navbar';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,7 @@ import type { Wallet as WalletType, TransactionHistory } from '@/types';
 import api from '@/lib/api';
 
 export function WalletPage() {
+  const { t } = useTranslation();
   const [wallet, setWallet] = useState<WalletType | null>(null);
   const [redeemCode, setRedeemCode] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -79,9 +81,9 @@ export function WalletPage() {
 
   const getTransactionBadge = (type: string) => {
     return type === 'CREDIT' ? (
-      <Badge variant="success">Credit</Badge>
+      <Badge variant="success">{t('wallet.credit')}</Badge>
     ) : (
-      <Badge variant="destructive">Debit</Badge>
+      <Badge variant="destructive">{t('wallet.debit')}</Badge>
     );
   };
 
@@ -90,7 +92,7 @@ export function WalletPage() {
       <Navbar />
 
       <main className="container mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold mb-6">My Wallet</h1>
+        <h1 className="text-3xl font-bold mb-6">{t('wallet.title')}</h1>
 
         {isLoading ? (
           <div className="flex justify-center py-20">
@@ -103,16 +105,16 @@ export function WalletPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Wallet className="h-5 w-5 text-primary" />
-                  Current Balance
+                  {t('wallet.current_balance')}
                 </CardTitle>
-                <CardDescription>Your available funds</CardDescription>
+                <CardDescription>{t('wallet.available_funds')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="text-4xl font-bold text-primary">
                   {formatCurrency(wallet?.balance || 0)}
                 </div>
                 <p className="text-sm text-muted-foreground mt-2">
-                  Use your balance to purchase books from the store
+                  {t('wallet.balance_description')}
                 </p>
               </CardContent>
             </Card>
@@ -122,15 +124,15 @@ export function WalletPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Gift className="h-5 w-5 text-primary" />
-                  Redeem Code
+                  {t('wallet.redeem_code')}
                 </CardTitle>
-                <CardDescription>Enter a redeem code to add funds to your wallet</CardDescription>
+                <CardDescription>{t('wallet.redeem_description')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleRedeem} className="flex gap-2">
                   <div className="flex-1">
                     <Input
-                      placeholder="Enter code (e.g., BK-XXXX-XXXX-XXXX)"
+                      placeholder={t('wallet.enter_code')}
                       value={redeemCode}
                       onChange={(e) => setRedeemCode(e.target.value)}
                       className="uppercase"
@@ -142,7 +144,7 @@ export function WalletPage() {
                     ) : (
                       <>
                         <CheckCircle className="mr-2 h-4 w-4" />
-                        Redeem
+                        {t('wallet.redeem')}
                       </>
                     )}
                   </Button>
@@ -153,8 +155,8 @@ export function WalletPage() {
             {/* Transaction History */}
             <Card className="lg:col-span-3">
               <CardHeader>
-                <CardTitle>Transaction History</CardTitle>
-                <CardDescription>All your wallet transactions</CardDescription>
+                <CardTitle>{t('wallet.transaction_history')}</CardTitle>
+                <CardDescription>{t('wallet.history_description')}</CardDescription>
               </CardHeader>
               <CardContent>
                 {wallet?.transactions && wallet.transactions.length > 0 ? (
@@ -162,11 +164,11 @@ export function WalletPage() {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Date</TableHead>
-                          <TableHead>Type</TableHead>
+                          <TableHead>{t('wallet.date')}</TableHead>
+                          <TableHead>{t('wallet.type')}</TableHead>
                           <TableHead>Reason</TableHead>
                           <TableHead>Description</TableHead>
-                          <TableHead className="text-right">Amount</TableHead>
+                          <TableHead className="text-right">{t('wallet.amount')}</TableHead>
                           <TableHead className="text-right">Balance After</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -202,7 +204,7 @@ export function WalletPage() {
                 ) : (
                   <div className="text-center py-8 text-muted-foreground">
                     <Wallet className="h-12 w-12 mx-auto mb-2 opacity-20" />
-                    <p>No transactions yet</p>
+                    <p>{t('wallet.no_transactions')}</p>
                   </div>
                 )}
               </CardContent>

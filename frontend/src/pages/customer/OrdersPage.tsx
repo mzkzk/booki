@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navbar } from '@/components/customer/Navbar';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +10,7 @@ import type { Order } from '@/types';
 import api from '@/lib/api';
 
 export function OrdersPage() {
+  const { t } = useTranslation();
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -43,13 +45,13 @@ export function OrdersPage() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'COMPLETED':
-        return <Badge variant="success">Completed</Badge>;
+        return <Badge variant="success">{t('orders.status_completed')}</Badge>;
       case 'REFUNDED':
-        return <Badge variant="warning">Refunded</Badge>;
+        return <Badge variant="warning">{t('orders.status_refunded')}</Badge>;
       case 'PENDING':
-        return <Badge variant="default">Pending</Badge>;
+        return <Badge variant="default">{t('orders.status_pending')}</Badge>;
       case 'CANCELLED':
-        return <Badge variant="destructive">Cancelled</Badge>;
+        return <Badge variant="destructive">{t('orders.status_cancelled')}</Badge>;
       default:
         return <Badge>{status}</Badge>;
     }
@@ -60,7 +62,7 @@ export function OrdersPage() {
       <Navbar />
 
       <main className="container mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold mb-6">My Orders</h1>
+        <h1 className="text-3xl font-bold mb-6">{t('orders.title')}</h1>
 
         {isLoading ? (
           <div className="flex justify-center py-20">
@@ -69,8 +71,8 @@ export function OrdersPage() {
         ) : orders.length === 0 ? (
           <div className="text-center py-20">
             <ShoppingBag className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-20" />
-            <h3 className="text-lg font-medium text-muted-foreground">No orders yet</h3>
-            <p className="text-sm text-muted-foreground">Start shopping to see your orders here</p>
+            <h3 className="text-lg font-medium text-muted-foreground">{t('orders.no_orders')}</h3>
+            <p className="text-sm text-muted-foreground">{t('orders.start_shopping')}</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -80,7 +82,7 @@ export function OrdersPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <CardTitle className="text-base">
-                        Order #{order.id.slice(0, 8).toUpperCase()}
+                        {t('orders.order')} #{order.id.slice(0, 8).toUpperCase()}
                       </CardTitle>
                       <CardDescription>{formatDate(order.createdAt)}</CardDescription>
                     </div>
@@ -105,7 +107,7 @@ export function OrdersPage() {
                         </div>
                         <div className="text-right">
                           <p className="text-sm font-medium">{formatCurrency(item.unitPrice)}</p>
-                          <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
+                          <p className="text-xs text-muted-foreground">{t('orders.qty')}: {item.quantity}</p>
                         </div>
                       </div>
                     ))}
@@ -113,7 +115,7 @@ export function OrdersPage() {
                   <Separator className="my-3" />
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-muted-foreground">
-                      {order.items.reduce((sum, item) => sum + item.quantity, 0)} item(s)
+                      {order.items.reduce((sum, item) => sum + item.quantity, 0)} {t('orders.items')}
                     </span>
                     <span className="text-lg font-bold">{formatCurrency(order.total)}</span>
                   </div>

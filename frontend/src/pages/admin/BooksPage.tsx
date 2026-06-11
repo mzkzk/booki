@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -38,6 +39,7 @@ import type { Book } from '@/types';
 import api from '@/lib/api';
 
 export function BooksPage() {
+  const { t } = useTranslation();
   const [books, setBooks] = useState<Book[]>([]);
   const [filteredBooks, setFilteredBooks] = useState<Book[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -167,12 +169,12 @@ export function BooksPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Books</h2>
-            <p className="text-muted-foreground">Manage your book inventory</p>
+            <h2 className="text-3xl font-bold tracking-tight">{t('books.title')}</h2>
+            <p className="text-muted-foreground">{t('books.description')}</p>
           </div>
           <Button onClick={openCreateDialog}>
             <Plus className="mr-2 h-4 w-4" />
-            Add Book
+            {t('books.add_book')}
           </Button>
         </div>
 
@@ -180,7 +182,7 @@ export function BooksPage() {
           <div className="relative flex-1 max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search books..."
+              placeholder={t('books.search')}
               className="pl-10"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -197,19 +199,19 @@ export function BooksPage() {
             ) : filteredBooks.length === 0 ? (
               <div className="text-center py-12">
                 <BookOpen className="h-12 w-12 mx-auto mb-2 text-muted-foreground opacity-20" />
-                <p className="text-muted-foreground">No books found</p>
+                <p className="text-muted-foreground">{t('books.no_books')}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Title</TableHead>
-                      <TableHead>Author</TableHead>
+                      <TableHead>{t('books.book_title')}</TableHead>
+                      <TableHead>{t('books.author')}</TableHead>
                       <TableHead>ISBN</TableHead>
-                      <TableHead className="text-right">Price</TableHead>
-                      <TableHead className="text-right">Stock</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="text-right">{t('books.price')}</TableHead>
+                      <TableHead className="text-right">{t('books.stock')}</TableHead>
+                      <TableHead className="text-right">{t('books.actions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -257,18 +259,18 @@ export function BooksPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editingBook ? 'Edit Book' : 'Add New Book'}</DialogTitle>
+            <DialogTitle>{editingBook ? t('books.edit_book') : t('books.add_new_book')}</DialogTitle>
             <DialogDescription>
               {editingBook
-                ? 'Update the book details below.'
-                : 'Fill in the details to add a new book to the store.'}
+                ? t('books.edit_book_desc')
+                : t('books.add_new_book_desc')}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="title">Title</Label>
+                  <Label htmlFor="title">{t('books.book_title')}</Label>
                   <Input
                     id="title"
                     value={formData.title}
@@ -277,7 +279,7 @@ export function BooksPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="author">Author</Label>
+                  <Label htmlFor="author">{t('books.author')}</Label>
                   <Input
                     id="author"
                     value={formData.author}
@@ -287,7 +289,7 @@ export function BooksPage() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="isbn">ISBN</Label>
+                <Label htmlFor="isbn">{t('books.isbn')}</Label>
                 <Input
                   id="isbn"
                   value={formData.isbn}
@@ -297,7 +299,7 @@ export function BooksPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="price">Price ($)</Label>
+                  <Label htmlFor="price">{t('books.price')} ($)</Label>
                   <Input
                     id="price"
                     type="number"
@@ -309,7 +311,7 @@ export function BooksPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="stock">Stock</Label>
+                  <Label htmlFor="stock">{t('books.stock')}</Label>
                   <Input
                     id="stock"
                     type="number"
@@ -321,7 +323,7 @@ export function BooksPage() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="description">Description</Label>
+                <Label htmlFor="description">{t('wallet.description_col') || 'Description'}</Label>
                 <Input
                   id="description"
                   value={formData.description}
@@ -329,7 +331,7 @@ export function BooksPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="coverImage">Cover Image URL</Label>
+                <Label htmlFor="coverImage">{t('books.cover_image_url')}</Label>
                 <Input
                   id="coverImage"
                   type="url"
@@ -341,10 +343,10 @@ export function BooksPage() {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button type="submit">
-                {editingBook ? 'Update Book' : 'Add Book'}
+                {editingBook ? t('books.edit') : t('books.add_book')}
               </Button>
             </DialogFooter>
           </form>
@@ -355,15 +357,15 @@ export function BooksPage() {
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle>{t('books.delete_confirm_title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete "{deletingBook?.title}". This action cannot be undone.
+              {t('books.delete_confirm_desc')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Delete
+              {t('common.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -22,6 +23,7 @@ interface DashboardStats {
 }
 
 export function DashboardPage() {
+  const { t } = useTranslation();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -62,28 +64,28 @@ export function DashboardPage() {
 
   const statCards = [
     {
-      title: 'Total Books',
+      title: t('dashboard.total_books'),
       value: stats?.totalBooks || 0,
       icon: BookOpen,
-      description: 'Books in inventory',
+      description: t('dashboard.books_in_inventory'),
     },
     {
-      title: 'Total Users',
+      title: t('dashboard.total_users'),
       value: stats?.totalUsers || 0,
       icon: Users,
-      description: 'Registered users',
+      description: t('dashboard.registered_users'),
     },
     {
-      title: 'Total Orders',
+      title: t('dashboard.total_orders'),
       value: stats?.totalOrders || 0,
       icon: ShoppingCart,
-      description: 'All time orders',
+      description: t('dashboard.all_time_orders'),
     },
     {
-      title: 'Revenue',
+      title: t('dashboard.revenue'),
       value: formatCurrency(stats?.totalRevenue || 0),
       icon: DollarSign,
-      description: 'Completed order revenue',
+      description: t('dashboard.completed_order_revenue'),
     },
   ];
 
@@ -91,8 +93,8 @@ export function DashboardPage() {
     <AdminLayout>
       <div className="space-y-6">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
-          <p className="text-muted-foreground">Overview of your bookstore</p>
+          <h2 className="text-3xl font-bold tracking-tight">{t('dashboard.title')}</h2>
+          <p className="text-muted-foreground">{t('dashboard.overview')}</p>
         </div>
 
         {isLoading ? (
@@ -120,9 +122,9 @@ export function DashboardPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <TrendingUp className="h-5 w-5" />
-                  Recent Orders
+                  {t('dashboard.recent_orders')}
                 </CardTitle>
-                <CardDescription>Latest orders from customers</CardDescription>
+                <CardDescription>{t('dashboard.latest_orders')}</CardDescription>
               </CardHeader>
               <CardContent>
                 {stats?.recentOrders && stats.recentOrders.length > 0 ? (
@@ -161,7 +163,7 @@ export function DashboardPage() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-muted-foreground text-center py-8">No orders yet</p>
+                  <p className="text-muted-foreground text-center py-8">{t('dashboard.no_orders')}</p>
                 )}
               </CardContent>
             </Card>
