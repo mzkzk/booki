@@ -15,6 +15,7 @@ import orderRoutes from './routes/order.routes';
 import redeemRoutes from './routes/redeem.routes';
 import uploadRoutes from './routes/upload.routes';
 import userRoutes from './routes/user.routes';
+import settingRoutes from './routes/setting.routes';
 
 const app = express();
 
@@ -45,6 +46,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/redeem', redeemRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/settings', settingRoutes);
 
 // Error handler
 app.use(errorHandler);

@@ -278,6 +278,10 @@
     "cannot_delete_admin": "Cannot delete an admin account",
     "edit_user": "Edit User Details",
     "password_hint": "Leave blank to keep current password",
+    "view_details": "View Details",
+    "user_details": "User Details",
+    "member_since": "Member Since",
+    "wallet_balance": "Wallet Balance",
     "delete_confirm_title": "Delete User?",
     "delete_confirm_desc": "This will permanently delete the user account, wallet, and related orders. This action cannot be undone."
   }

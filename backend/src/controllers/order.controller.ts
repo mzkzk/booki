@@ -6,6 +6,8 @@ import {
   getUserOrders,
   getAllOrders,
   updateOrderStatus,
+  adminCreateOrder,
+  getUserCart,
 } from '../services/order.service';
 
 export async function placeOrder(
@@ -70,6 +72,34 @@ export async function updateStatus(
     const { status } = req.body;
     const order = await updateOrderStatus(req.params.id, status);
     res.json(order);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function adminCreateOrder(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { userId, cartItemIds } = req.body;
+    const order = await createOrder(userId, cartItemIds);
+    res.status(201).json(order);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function adminGetUserCart(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { userId } = req.params;
+    const cartItems = await getUserCart(userId);
+    res.json(cartItems);
   } catch (error) {
     next(error);
   }

@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { AuthenticatedRequest } from '../middleware/auth';
-import { redeemCode, generateRedeemCodes, getRedeemCodes } from '../services/redeem.service';
+import { redeemCode, generateRedeemCodes, getRedeemCodes, getFilteredRedeemCodes } from '../services/redeem.service';
 
 export async function redeem(
   req: AuthenticatedRequest,
@@ -10,6 +10,20 @@ export async function redeem(
   try {
     const { code } = req.body;
     const result = await redeemCode(req.user!.userId, code);
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function adminRedeem(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { code, targetUserId } = req.body;
+    const result = await redeemCode(targetUserId, code);
     res.json(result);
   } catch (error) {
     next(error);
@@ -41,6 +55,24 @@ export async function listCodes(
 ): Promise<void> {
   try {
     const codes = await getRedeemCodes();
+    res.json(codes);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function filterCodes(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { status, period, search } = req.query;
+    const codes = await getFilteredRedeemCodes({
+      status: status as string | undefined,
+      period: period as string | undefined,
+      search: search as string | undefined,
+    });
     res.json(codes);
   } catch (error) {
     next(error);

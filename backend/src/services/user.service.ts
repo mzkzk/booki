@@ -46,6 +46,30 @@ export async function updateUserStatus(userId: string, isActive: boolean) {
   });
 }
 
+export async function createUser(data: { name: string; email: string; password?: string; role?: 'CUSTOMER' | 'ADMIN' }) {
+  const existingUser = await prisma.user.findUnique({ where: { email: data.email } });
+  if (existingUser) {
+    throw Object.assign(new Error('Email already exists'), { statusCode: 409 });
+  }
+
+  const hashedPassword = data.password ? await bcrypt.hash(data.password, 12) : '';
+
+  return prisma.user.create({
+    data: {
+      name: data.name,
+      email: data.email,
+      password: hashedPassword,
+      role: data.role || 'CUSTOMER',
+      wallet: {
+        create: {
+          balance: 0
+        }
+      }
+    },
+    select: { id: true, name: true, email: true, role: true }
+  });
+}
+
 export async function updateUser(userId: string, data: { name?: string; email?: string; password?: string }) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) {

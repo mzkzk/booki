@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { BookOpen, LogOut, User, Wallet, ShoppingBag } from 'lucide-react';
+import { BookOpen, LogOut, Wallet, ShoppingBag } from 'lucide-react';
 import { ThemeLangToggle } from '@/components/ui/ThemeLangToggle';
 
 

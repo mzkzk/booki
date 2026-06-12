@@ -8,6 +8,9 @@ export interface User {
   wallet?: {
     balance: number;
   };
+  _count?: {
+    orders: number;
+  };
 }
 
 export interface Book {

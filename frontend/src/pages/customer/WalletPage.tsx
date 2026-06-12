@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navbar } from '@/components/customer/Navbar';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,7 +23,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
-import type { Wallet as WalletType, TransactionHistory } from '@/types';
+import type { Wallet as WalletType } from '@/types';
 import api from '@/lib/api';
 
 export function WalletPage() {
@@ -94,7 +94,7 @@ export function WalletPage() {
     );
   };
 
-  const filteredTransactions = wallet?.transactions.filter((tx) => {
+  const filteredTransactions = (wallet?.transactions || []).filter((tx) => {
     if (fromDate && new Date(tx.createdAt) < fromDate) return false;
     if (toDate) {
       const endOfToDate = new Date(toDate);
@@ -102,7 +102,7 @@ export function WalletPage() {
       if (new Date(tx.createdAt) > endOfToDate) return false;
     }
     return true;
-  }) || [];
+  });
 
   return (
     <div className="min-h-screen bg-background">

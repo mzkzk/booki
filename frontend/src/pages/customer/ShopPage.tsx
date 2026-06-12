@@ -12,6 +12,7 @@ import { formatCurrency } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import type { Book } from '@/types';
 import api from '@/lib/api';
+import { useSettings } from '@/context/SettingsContext';
 
 export function ShopPage() {
   const { t } = useTranslation();
@@ -23,6 +24,7 @@ export function ShopPage() {
   const [cartCount, setCartCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const { user } = useAuth();
+  const { settings } = useSettings();
 
   useEffect(() => {
     fetchBooks();
@@ -93,11 +95,12 @@ export function ShopPage() {
               className="pl-10"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              disabled={!settings?.showProducts}
             />
           </div>
           
           <div className="flex gap-2 w-full md:w-auto">
-            <Select value={selectedSection} onValueChange={setSelectedSection}>
+            <Select value={selectedSection} onValueChange={setSelectedSection} disabled={!settings?.showProducts}>
               <SelectTrigger className="w-full md:w-[180px]">
                 <SelectValue placeholder={t('shop.all_sections')} />
               </SelectTrigger>
@@ -109,7 +112,7 @@ export function ShopPage() {
               </SelectContent>
             </Select>
 
-            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+            <Select value={selectedCategory} onValueChange={setSelectedCategory} disabled={!settings?.showProducts}>
               <SelectTrigger className="w-full md:w-[180px]">
                 <SelectValue placeholder={t('shop.all_categories')} />
               </SelectTrigger>
@@ -139,6 +142,12 @@ export function ShopPage() {
         {isLoading ? (
           <div className="flex justify-center py-20">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
+          </div>
+        ) : !settings?.showProducts ? (
+          <div className="text-center py-20 border rounded-xl bg-card">
+            <BookOpen className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-20" />
+            <h3 className="text-lg font-medium text-muted-foreground">عرض المنتجات متوقف</h3>
+            <p className="text-sm text-muted-foreground">تم إيقاف عرض المنتجات مؤقتاً من قبل الإدارة.</p>
           </div>
         ) : filteredBooks.length === 0 ? (
           <div className="text-center py-20">

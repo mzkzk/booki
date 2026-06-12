@@ -101,3 +101,21 @@ export async function getAllWallets(
     next(error);
   }
 }
+
+export async function getWalletByUserId(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { userId } = req.params;
+    const wallet = await getWalletWithHistory(userId);
+    if (!wallet) {
+      res.status(404).json({ error: 'Wallet not found' });
+      return;
+    }
+    res.json(wallet);
+  } catch (error) {
+    next(error);
+  }
+}

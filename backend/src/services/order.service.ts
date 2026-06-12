@@ -217,3 +217,19 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
     },
   });
 }
+
+export async function adminCreateOrder(userId: string, cartItemIds: string[]) {
+  return createOrder(userId, cartItemIds);
+}
+
+export async function getUserCart(userId: string) {
+  return prisma.cartItem.findMany({
+    where: { userId },
+    include: {
+      book: {
+        select: { id: true, title: true, price: true, stock: true },
+      },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+}

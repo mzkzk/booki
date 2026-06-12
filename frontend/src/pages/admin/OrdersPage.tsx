@@ -37,11 +37,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
-import { RefreshCcw, Loader2, PackageCheck, PackageX, Clock, ShoppingCart, Package, Eye, Edit, User, MapPin, Phone } from 'lucide-react';
+import { RefreshCcw, Loader2, ShoppingCart, Package, Eye, Edit, User, Plus, Download } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useToast } from '@/hooks/useToast';
 import type { Order } from '@/types';
 import api from '@/lib/api';
+import * as XLSX from 'xlsx';
 
 export function OrdersAdminPage() {
   const { t } = useTranslation();

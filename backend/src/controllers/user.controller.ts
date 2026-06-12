@@ -1,11 +1,21 @@
 import { Request, Response, NextFunction } from 'express';
-import { getAllUsers, updateUserStatus, updateUser, deleteUser } from '../services/user.service';
+import { getAllUsers, updateUserStatus, updateUser, deleteUser, createUser } from '../services/user.service';
 
 export async function getUsers(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const search = req.query.search as string;
     const users = await getAllUsers(search);
     res.json(users);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function addUser(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { name, email, password, role } = req.body;
+    const user = await createUser({ name, email, password, role });
+    res.status(201).json(user);
   } catch (error) {
     next(error);
   }
