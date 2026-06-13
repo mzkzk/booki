@@ -53,7 +53,7 @@ export function BookCard({ book, onAddToCart }: BookCardProps) {
             )}
             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
               <span className="text-white font-medium bg-black/50 px-3 py-1.5 rounded-full text-sm backdrop-blur-sm">
-                {t('common.details', { defaultValue: 'View Details' })}
+                {t('common.details')}
               </span>
             </div>
           </div>
@@ -71,7 +71,7 @@ export function BookCard({ book, onAddToCart }: BookCardProps) {
               <Badge variant="secondary">{t('book.in_stock')}</Badge>
             )}
           </div>
-          <p className="text-xs text-muted-foreground mt-1">ISBN: {book.isbn}</p>
+          <p className="text-xs text-muted-foreground mt-1">{t('book.isbn')}: {book.isbn}</p>
           {book.description && (
             <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{book.description}</p>
           )}
@@ -137,10 +137,10 @@ export function BookCard({ book, onAddToCart }: BookCardProps) {
               <div className="space-y-6 mb-8 flex-1">
                 <div>
                   <h4 className="font-semibold text-lg mb-2 flex items-center gap-2">
-                    {t('book.description', { defaultValue: 'Description' })}
+                    {t('book.description')}
                   </h4>
                   <p className="text-muted-foreground leading-relaxed whitespace-pre-line text-[15px]">
-                    {book.description || t('book.no_description', { defaultValue: 'No description available for this book.' })}
+                    {book.description || t('book.no_description')}
                   </p>
                 </div>
                 
@@ -150,18 +150,18 @@ export function BookCard({ book, onAddToCart }: BookCardProps) {
                     <span className="font-medium text-foreground">{book.isbn}</span>
                   </div>
                   <div>
-                    <span className="text-muted-foreground block mb-1 text-xs uppercase tracking-wider font-semibold">{t('shop.stock', { defaultValue: 'Stock' })}</span>
+                    <span className="text-muted-foreground block mb-1 text-xs uppercase tracking-wider font-semibold">{t('books.stock')}</span>
                     <span className="font-medium text-foreground">{book.stock}</span>
                   </div>
                   {book.section && (
                     <div>
-                      <span className="text-muted-foreground block mb-1 text-xs uppercase tracking-wider font-semibold">{t('shop.section', { defaultValue: 'Section' })}</span>
+                      <span className="text-muted-foreground block mb-1 text-xs uppercase tracking-wider font-semibold">{t('books.section')}</span>
                       <span className="font-medium text-foreground">{book.section}</span>
                     </div>
                   )}
                   {book.category && (
                     <div>
-                      <span className="text-muted-foreground block mb-1 text-xs uppercase tracking-wider font-semibold">{t('shop.category', { defaultValue: 'Category' })}</span>
+                      <span className="text-muted-foreground block mb-1 text-xs uppercase tracking-wider font-semibold">{t('books.category')}</span>
                       <span className="font-medium text-foreground">{book.category}</span>
                     </div>
                   )}

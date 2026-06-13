@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navbar } from '@/components/customer/Navbar';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Table,
   TableBody,
@@ -15,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Wallet, Gift, ArrowDownLeft, ArrowUpRight, Loader2, CheckCircle, CalendarIcon } from 'lucide-react';
+import { Wallet, Gift, Loader2, CheckCircle, CalendarIcon } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/useToast';
@@ -34,7 +33,7 @@ export function WalletPage() {
   const [isRedeeming, setIsRedeeming] = useState(false);
   const [fromDate, setFromDate] = useState<Date>();
   const [toDate, setToDate] = useState<Date>();
-  const { user, refreshUser } = useAuth();
+  const { refreshUser } = useAuth();
   const { toast } = useToast();
 
   useEffect(() => {
@@ -58,7 +57,7 @@ export function WalletPage() {
 
     setIsRedeeming(true);
     try {
-      const { data } = await api.post('/redeem/redeem', { code: redeemCode.trim() });
+      await api.post('/redeem/redeem', { code: redeemCode.trim() });
       toast({
         title: t('toast.success'),
         description: t('toast.wallet_updated'),
@@ -76,22 +75,6 @@ export function WalletPage() {
     } finally {
       setIsRedeeming(false);
     }
-  };
-
-  const getTransactionIcon = (type: string) => {
-    return type === 'CREDIT' ? (
-      <ArrowDownLeft className="h-4 w-4 text-green-500" />
-    ) : (
-      <ArrowUpRight className="h-4 w-4 text-red-500" />
-    );
-  };
-
-  const getTransactionBadge = (type: string) => {
-    return type === 'CREDIT' ? (
-      <Badge variant="success">{t('wallet.credit')}</Badge>
-    ) : (
-      <Badge variant="destructive">{t('wallet.debit')}</Badge>
-    );
   };
 
   const filteredTransactions = (wallet?.transactions || []).filter((tx) => {
@@ -195,7 +178,6 @@ export function WalletPage() {
                             mode="single"
                             selected={fromDate}
                             onSelect={setFromDate}
-                            initialFocus
                             locale={i18n.language === 'ar' ? ar : undefined}
                           />
                         </PopoverContent>
@@ -218,7 +200,6 @@ export function WalletPage() {
                             mode="single"
                             selected={toDate}
                             onSelect={setToDate}
-                            initialFocus
                             locale={i18n.language === 'ar' ? ar : undefined}
                           />
                         </PopoverContent>

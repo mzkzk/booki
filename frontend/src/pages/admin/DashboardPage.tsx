@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,11 +21,18 @@ import {
   Legend,
 } from 'recharts';
 
+interface RevenueEntry {
+  month: number;
+  year: number;
+  total: number;
+}
+
 interface DashboardStats {
   totalBooks: number;
   totalUsers: number;
   totalOrders: number;
   totalRevenue: number;
+  revenueData: RevenueEntry[];
   recentOrders: Array<{
     id: string;
     total: number;
@@ -49,6 +57,7 @@ interface DashboardStats {
 
 export function DashboardPage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -56,39 +65,12 @@ export function DashboardPage() {
     fetchStats();
   }, []);
 
+  const monthKeys = ['common.months.jan', 'common.months.feb', 'common.months.mar', 'common.months.apr', 'common.months.may', 'common.months.jun', 'common.months.jul', 'common.months.aug', 'common.months.sep', 'common.months.oct', 'common.months.nov', 'common.months.dec'];
+
   const fetchStats = async () => {
     try {
-      const [booksRes, usersRes, ordersRes] = await Promise.all([
-        api.get('/books'),
-        api.get('/wallet/all'), 
-        api.get('/orders'),
-      ]);
-
-      const books = booksRes.data;
-      const wallets = usersRes.data;
-      const orders = ordersRes.data;
-
-      const totalRevenue = orders
-        .filter((o: any) => ['COMPLETED', 'PURCHASED', 'SHIPPED'].includes(o.status))
-        .reduce((sum: number, o: any) => sum + o.total, 0);
-
-      // Calculate order status distribution
-      const orderStats = {
-        completed: orders.filter((o: any) => o.status === 'COMPLETED').length,
-        processing: orders.filter((o: any) => ['PENDING', 'PURCHASED', 'SHIPPED'].includes(o.status)).length,
-        cancelled: orders.filter((o: any) => o.status === 'CANCELLED').length,
-        refunded: orders.filter((o: any) => o.status === 'REFUNDED').length,
-      };
-
-      setStats({
-        totalBooks: books.length,
-        totalUsers: wallets.length,
-        totalOrders: orders.length,
-        totalRevenue,
-        recentOrders: orders.slice(0, 5),
-        orderStats,
-        topBooks: books.slice(0, 3), // Mocking top books with the first 3
-      });
+      const res = await api.get('/dashboard');
+      setStats(res.data);
     } catch (error) {
       console.error('Failed to fetch stats:', error);
     } finally {
@@ -96,21 +78,16 @@ export function DashboardPage() {
     }
   };
 
-  // Mock revenue data
-  const revenueData = [
-    { name: t('common.months.jan', { defaultValue: 'يناير' }), total: 0 },
-    { name: t('common.months.feb', { defaultValue: 'فبراير' }), total: 4000 },
-    { name: t('common.months.mar', { defaultValue: 'مارس' }), total: 8000 },
-    { name: t('common.months.apr', { defaultValue: 'أبريل' }), total: 6000 },
-    { name: t('common.months.may', { defaultValue: 'مايو' }), total: 9000 },
-    { name: t('common.months.jun', { defaultValue: 'يونيو' }), total: stats?.totalRevenue || 12000 },
-  ];
+  const revenueData = stats?.revenueData.map((d) => ({
+    name: t(monthKeys[d.month]),
+    total: d.total,
+  })) || [];
 
   const orderStatusData = [
-    { name: t('orders.status_completed', { defaultValue: 'مكتمل' }), value: stats?.orderStats.completed || 0, color: '#10b981' },
-    { name: t('orders.status_processing', { defaultValue: 'قيد المعالجة' }), value: stats?.orderStats.processing || 0, color: '#eab308' },
-    { name: t('orders.status_cancelled', { defaultValue: 'ملغي' }), value: stats?.orderStats.cancelled || 0, color: '#ef4444' },
-    { name: t('orders.status_refunded', { defaultValue: 'مردود' }), value: stats?.orderStats.refunded || 0, color: '#3b82f6' },
+    { name: t('orders.status_completed'), value: stats?.orderStats.completed || 0, color: '#10b981' },
+    { name: t('orders.status_processing'), value: stats?.orderStats.processing || 0, color: '#eab308' },
+    { name: t('orders.status_cancelled'), value: stats?.orderStats.cancelled || 0, color: '#ef4444' },
+    { name: t('orders.status_refunded'), value: stats?.orderStats.refunded || 0, color: '#3b82f6' },
   ];
 
   return (
@@ -119,8 +96,8 @@ export function DashboardPage() {
         <div className="flex items-center gap-2 mb-6">
           <span className="text-4xl">👋</span>
           <div>
-            <h1 className="text-3xl font-extrabold tracking-tight">{t('dashboard.welcome', { defaultValue: 'مرحباً بك في لوحة التحكم' })}</h1>
-            <p className="text-muted-foreground mt-1">{t('dashboard.overview_today', { defaultValue: 'إليك نظرة عامة على متجرك اليوم' })}</p>
+            <h1 className="text-3xl font-extrabold tracking-tight">{t('dashboard.welcome')}</h1>
+            <p className="text-muted-foreground mt-1">{t('dashboard.overview_today')}</p>
           </div>
         </div>
 
@@ -133,61 +110,49 @@ export function DashboardPage() {
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
               <Card className="border-s-4 border-s-emerald-500 bg-card/50 shadow-sm">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">{t('dashboard.revenue', { defaultValue: 'إجمالي الإيرادات' })}</CardTitle>
+                  <CardTitle className="text-sm font-medium">{t('dashboard.revenue')}</CardTitle>
                   <div className="h-10 w-10 rounded-full bg-emerald-500/10 flex items-center justify-center">
                     <TrendingUp className="h-5 w-5 text-emerald-500" />
                   </div>
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold">{formatCurrency(stats?.totalRevenue || 0)}</div>
-                  <p className="text-xs text-emerald-500 mt-2 font-medium bg-emerald-500/10 inline-flex px-2 py-0.5 rounded-full">
-                    +12.5% <span className="text-muted-foreground ms-1">{t('dashboard.from_previous', { defaultValue: 'عن الفترة السابقة' })}</span>
-                  </p>
                 </CardContent>
               </Card>
 
               <Card className="border-s-4 border-s-blue-500 bg-card/50 shadow-sm">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">{t('dashboard.total_orders', { defaultValue: 'إجمالي الطلبات' })}</CardTitle>
+                  <CardTitle className="text-sm font-medium">{t('dashboard.total_orders')}</CardTitle>
                   <div className="h-10 w-10 rounded-full bg-blue-500/10 flex items-center justify-center">
                     <ShoppingCart className="h-5 w-5 text-blue-500" />
                   </div>
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold">{stats?.totalOrders || 0}</div>
-                  <p className="text-xs text-blue-500 mt-2 font-medium bg-blue-500/10 inline-flex px-2 py-0.5 rounded-full">
-                    +5.0% <span className="text-muted-foreground ms-1">{t('dashboard.from_previous', { defaultValue: 'عن الفترة السابقة' })}</span>
-                  </p>
                 </CardContent>
               </Card>
 
               <Card className="border-s-4 border-s-purple-500 bg-card/50 shadow-sm">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">{t('dashboard.total_users', { defaultValue: 'إجمالي المستخدمين' })}</CardTitle>
+                  <CardTitle className="text-sm font-medium">{t('dashboard.total_users')}</CardTitle>
                   <div className="h-10 w-10 rounded-full bg-purple-500/10 flex items-center justify-center">
                     <Users className="h-5 w-5 text-purple-500" />
                   </div>
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold">{stats?.totalUsers || 0}</div>
-                  <p className="text-xs text-emerald-500 mt-2 font-medium bg-emerald-500/10 inline-flex px-2 py-0.5 rounded-full">
-                    +100% <span className="text-muted-foreground ms-1">{t('dashboard.from_previous', { defaultValue: 'عن الفترة السابقة' })}</span>
-                  </p>
                 </CardContent>
               </Card>
 
               <Card className="border-s-4 border-s-orange-500 bg-card/50 shadow-sm">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">{t('dashboard.total_books', { defaultValue: 'إجمالي الكتب' })}</CardTitle>
+                  <CardTitle className="text-sm font-medium">{t('dashboard.total_books')}</CardTitle>
                   <div className="h-10 w-10 rounded-full bg-orange-500/10 flex items-center justify-center">
                     <BookOpen className="h-5 w-5 text-orange-500" />
                   </div>
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold">{stats?.totalBooks || 0}</div>
-                  <p className="text-xs text-emerald-500 mt-2 font-medium bg-emerald-500/10 inline-flex px-2 py-0.5 rounded-full">
-                    +25% <span className="text-muted-foreground ms-1">{t('dashboard.from_previous', { defaultValue: 'عن الفترة السابقة' })}</span>
-                  </p>
                 </CardContent>
               </Card>
             </div>
@@ -195,8 +160,8 @@ export function DashboardPage() {
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
               <Card className="lg:col-span-4 shadow-sm bg-card/50">
                 <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle>{t('dashboard.monthly_revenue', { defaultValue: 'الإيرادات الشهرية' })}</CardTitle>
-                  <Badge variant="outline">{t('dashboard.last_6_months', { defaultValue: 'آخر 6 أشهر' })}</Badge>
+                  <CardTitle>{t('dashboard.monthly_revenue')}</CardTitle>
+                  <Badge variant="outline">{t('dashboard.last_6_months')}</Badge>
                 </CardHeader>
                 <CardContent>
                   <div className="h-[300px]">
@@ -213,7 +178,7 @@ export function DashboardPage() {
                         <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} tickFormatter={(val) => `LYD ${val / 1000}k`} dx={-10} />
                         <Tooltip 
                           contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
-                          formatter={(value: number) => [formatCurrency(value), t('dashboard.revenue', { defaultValue: 'الإيرادات' })]}
+                          formatter={(value: any) => [formatCurrency(value), t('dashboard.revenue')]}
                         />
                         <Area type="monotone" dataKey="total" stroke="#3b82f6" strokeWidth={3} fillOpacity={1} fill="url(#colorRevenue)" />
                       </AreaChart>
@@ -224,8 +189,8 @@ export function DashboardPage() {
 
               <Card className="lg:col-span-3 shadow-sm bg-card/50">
                 <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle>{t('dashboard.order_status', { defaultValue: 'حالة الطلبات' })}</CardTitle>
-                  <Badge variant="outline">{t('dashboard.all_orders', { defaultValue: 'كل الطلبات' })}</Badge>
+                  <CardTitle>{t('dashboard.order_status')}</CardTitle>
+                  <Badge variant="outline">{t('dashboard.all_orders')}</Badge>
                 </CardHeader>
                 <CardContent className="flex flex-col items-center justify-center">
                   <div className="h-[300px] w-full relative flex items-center justify-center">
@@ -251,14 +216,14 @@ export function DashboardPage() {
                           align="right"
                           layout="vertical"
                           iconType="circle"
-                          formatter={(value, entry: any) => (
+                          formatter={(value: any) => (
                             <span className="text-sm font-medium ms-2">{value}</span>
                           )}
                         />
                       </PieChart>
                     </ResponsiveContainer>
                     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none pr-32">
-                      <p className="text-sm text-muted-foreground">{t('dashboard.total', { defaultValue: 'إجمالي' })}</p>
+                      <p className="text-sm text-muted-foreground">{t('dashboard.total')}</p>
                       <p className="text-4xl font-bold">{stats?.totalOrders || 0}</p>
                     </div>
                   </div>
@@ -269,42 +234,42 @@ export function DashboardPage() {
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
               <Card className="lg:col-span-4 shadow-sm bg-card/50">
                 <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle>{t('dashboard.latest_orders', { defaultValue: 'أحدث الطلبات' })}</CardTitle>
-                  <Badge variant="secondary" className="cursor-pointer">{t('dashboard.view_all', { defaultValue: 'عرض الكل' })}</Badge>
+                  <CardTitle>{t('dashboard.latest_orders')}</CardTitle>
+                  <Badge variant="secondary" className="cursor-pointer" onClick={() => navigate('/admin/orders')}>{t('dashboard.view_all')}</Badge>
                 </CardHeader>
                 <CardContent>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm text-start">
                       <thead className="text-muted-foreground border-b border-border/50">
                         <tr>
-                          <th className="pb-3 font-medium">{t('orders.order_id', { defaultValue: 'رقم الطلب' })}</th>
-                          <th className="pb-3 font-medium">{t('orders.customer', { defaultValue: 'العميل' })}</th>
-                          <th className="pb-3 font-medium">{t('orders.book', { defaultValue: 'الكتاب' })}</th>
-                          <th className="pb-3 font-medium">{t('orders.amount', { defaultValue: 'المبلغ' })}</th>
-                          <th className="pb-3 font-medium">{t('orders.status', { defaultValue: 'الحالة' })}</th>
-                          <th className="pb-3 font-medium">{t('orders.date', { defaultValue: 'التاريخ' })}</th>
+                          <th className="pb-3 font-medium text-start">{t('orders.order_id')}</th>
+                          <th className="pb-3 font-medium text-start">{t('orders.customer')}</th>
+                          <th className="pb-3 font-medium text-start">{t('orders.book')}</th>
+                          <th className="pb-3 font-medium text-end">{t('orders.amount')}</th>
+                          <th className="pb-3 font-medium text-center">{t('orders.status')}</th>
+                          <th className="pb-3 font-medium text-center">{t('orders.date')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border/50">
                         {stats?.recentOrders?.map((order) => (
                           <tr key={order.id} className="hover:bg-muted/50 transition-colors">
-                            <td className="py-4 font-medium">{order.id.slice(0, 8).toUpperCase()}</td>
-                            <td className="py-4">
+                            <td className="py-4 font-medium text-start">{order.id.slice(0, 8).toUpperCase()}</td>
+                            <td className="py-4 text-start">
                               <div className="flex flex-col">
                                 <span>{order.user.name}</span>
                                 <span className="text-xs text-muted-foreground">{order.user.email}</span>
                               </div>
                             </td>
-                            <td className="py-4 text-muted-foreground max-w-[120px] truncate">
+                            <td className="py-4 text-muted-foreground max-w-[120px] truncate text-start">
                               {order.items.map(i => i.book.title).join(', ')}
                             </td>
-                            <td className="py-4 font-medium">{formatCurrency(order.total)}</td>
-                            <td className="py-4">
+                            <td className="py-4 font-medium text-end">{formatCurrency(order.total)}</td>
+                            <td className="py-4 text-center">
                               <Badge variant={['COMPLETED', 'SHIPPED'].includes(order.status) ? 'success' : 'secondary'} className={['COMPLETED', 'SHIPPED'].includes(order.status) ? 'bg-emerald-500/10 text-emerald-500' : ''}>
-                                {order.status}
+                                {t(`orders.status_${order.status.toLowerCase()}`)}
                               </Badge>
                             </td>
-                            <td className="py-4 text-muted-foreground text-xs">
+                            <td className="py-4 text-muted-foreground text-xs text-center">
                               <div className="flex flex-col">
                                 <span>{formatDate(order.createdAt).split(',')[0]}</span>
                                 <span>{formatDate(order.createdAt).split(',')[1]}</span>
@@ -315,7 +280,7 @@ export function DashboardPage() {
                         {(!stats?.recentOrders || stats.recentOrders.length === 0) && (
                           <tr>
                             <td colSpan={6} className="py-8 text-center text-muted-foreground">
-                              {t('dashboard.no_orders', { defaultValue: 'لا توجد طلبات حتى الآن' })}
+                              {t('dashboard.no_orders')}
                             </td>
                           </tr>
                         )}
@@ -327,8 +292,8 @@ export function DashboardPage() {
 
               <Card className="lg:col-span-3 shadow-sm bg-card/50">
                 <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle>{t('dashboard.top_books', { defaultValue: 'أفضل الكتب' })}</CardTitle>
-                  <Badge variant="secondary" className="cursor-pointer">{t('dashboard.view_all', { defaultValue: 'عرض الكل' })}</Badge>
+                  <CardTitle>{t('dashboard.top_books')}</CardTitle>
+                  <Badge variant="secondary" className="cursor-pointer" onClick={() => navigate('/admin/orders')}>{t('dashboard.view_all')}</Badge>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-6">
@@ -356,7 +321,7 @@ export function DashboardPage() {
                     ))}
                     {(!stats?.topBooks || stats.topBooks.length === 0) && (
                       <div className="py-8 text-center text-muted-foreground">
-                        {t('dashboard.no_books', { defaultValue: 'لا توجد كتب' })}
+                        {t('dashboard.no_books')}
                       </div>
                     )}
                   </div>

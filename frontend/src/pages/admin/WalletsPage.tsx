@@ -124,7 +124,7 @@ export function WalletsPage() {
       const { data } = await api.get(`/wallet/user/${wallet.user.id}`);
       setDetailsWallet({ ...data, user: wallet.user });
     } catch (error) {
-      toast({ title: t('toast.error'), description: 'فشل تحميل تفاصيل المحفظة', variant: 'destructive' });
+      toast({ title: t('toast.error'), description: t('toast.failed_load_wallet'), variant: 'destructive' });
       setDetailsDialogOpen(false);
     } finally {
       setIsLoadingDetails(false);
@@ -184,22 +184,22 @@ export function WalletsPage() {
           <div className="flex flex-wrap gap-2 w-full md:w-auto">
             <Button className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto" onClick={() => openRechargeDialog()}>
               <Plus className="me-2 h-4 w-4" />
-              {t('wallets.add_balance', { defaultValue: 'إضافة رصيد' })}
+              {t('wallets.add_balance')}
             </Button>
             <Button variant="outline" className="flex-1 sm:flex-none hover:bg-muted/50 text-muted-foreground border-dashed" onClick={handleExportWallets}>
               <Download className="me-2 h-4 w-4" />
-              {t('common.export', { defaultValue: 'تصدير' })}
+              {t('common.export')}
             </Button>
           </div>
           <div className="flex flex-col items-end w-full md:w-auto">
             <div className="flex items-center gap-3">
-              <h1 className="text-3xl font-extrabold tracking-tight">{t('wallets.title', { defaultValue: 'المحافظ' })}</h1>
+              <h1 className="text-3xl font-extrabold tracking-tight">{t('wallets.title')}</h1>
               <div className="h-10 w-10 rounded-lg bg-card border flex items-center justify-center">
                 <Wallet className="h-5 w-5 text-emerald-500" />
               </div>
             </div>
             <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1.5">
-              <span>{t('wallets.description', { defaultValue: 'إدارة محافظ المستخدمين وأرصدتهم' })}</span>
+              <span>{t('wallets.description')}</span>
             </p>
           </div>
         </div>
@@ -212,14 +212,14 @@ export function WalletsPage() {
                 <Wallet className="h-5 w-5 text-emerald-500" />
               </div>
               <div className="text-end">
-                <CardTitle className="text-sm font-medium text-emerald-500">{t('wallets.total_balances', { defaultValue: 'إجمالي الأرصدة' })}</CardTitle>
+                <CardTitle className="text-sm font-medium text-emerald-500">{t('wallets.total_balances')}</CardTitle>
                 <div className="text-2xl font-bold mt-1 text-emerald-500">{formatCurrency(totalBalances)}</div>
               </div>
             </CardHeader>
             <CardContent className="pb-4 z-10 relative">
               <p className="text-xs text-muted-foreground text-end flex items-center justify-end gap-1">
                 <TrendingUp className="h-3 w-3 text-emerald-500" />
-                <span className="text-emerald-500">+12.5%</span> {t('wallets.vs_last_month', { defaultValue: 'عن الشهر الماضي' })}
+                <span className="text-emerald-500">+12.5%</span> {t('wallets.vs_last_month')}
               </p>
             </CardContent>
             <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
@@ -237,14 +237,14 @@ export function WalletsPage() {
                 <Users className="h-5 w-5 text-blue-500" />
               </div>
               <div className="text-end">
-                <CardTitle className="text-sm font-medium text-blue-500">{t('wallets.num_wallets', { defaultValue: 'عدد المحافظ' })}</CardTitle>
+                <CardTitle className="text-sm font-medium text-blue-500">{t('wallets.num_wallets')}</CardTitle>
                 <div className="text-2xl font-bold mt-1">{totalWallets}</div>
               </div>
             </CardHeader>
             <CardContent className="pb-4 z-10 relative">
               <p className="text-xs text-muted-foreground text-end flex items-center justify-end gap-1">
                 <TrendingUp className="h-3 w-3 text-emerald-500" />
-                <span className="text-emerald-500">+100%</span> {t('wallets.vs_last_month', { defaultValue: 'عن الشهر الماضي' })}
+                <span className="text-emerald-500">+100%</span> {t('wallets.vs_last_month')}
               </p>
             </CardContent>
             <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
@@ -262,14 +262,14 @@ export function WalletsPage() {
                 <Activity className="h-5 w-5 text-purple-500" />
               </div>
               <div className="text-end">
-                <CardTitle className="text-sm font-medium text-purple-500">{t('wallets.total_transactions', { defaultValue: 'إجمالي المعاملات' })}</CardTitle>
+                <CardTitle className="text-sm font-medium text-purple-500">{t('wallets.total_transactions')}</CardTitle>
                 <div className="text-2xl font-bold mt-1">{totalTransactions}</div>
               </div>
             </CardHeader>
             <CardContent className="pb-4 z-10 relative">
               <p className="text-xs text-muted-foreground text-end flex items-center justify-end gap-1">
                 <TrendingUp className="h-3 w-3 text-emerald-500" />
-                <span className="text-emerald-500">+100%</span> {t('wallets.vs_last_month', { defaultValue: 'عن الشهر الماضي' })}
+                <span className="text-emerald-500">+100%</span> {t('wallets.vs_last_month')}
               </p>
             </CardContent>
             <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
@@ -287,14 +287,14 @@ export function WalletsPage() {
                 <PieChart className="h-5 w-5 text-amber-500" />
               </div>
               <div className="text-end">
-                <CardTitle className="text-sm font-medium text-amber-500">{t('wallets.avg_balance', { defaultValue: 'متوسط الرصيد' })}</CardTitle>
+                <CardTitle className="text-sm font-medium text-amber-500">{t('wallets.avg_balance')}</CardTitle>
                 <div className="text-2xl font-bold mt-1 text-amber-500">{formatCurrency(avgBalance)}</div>
               </div>
             </CardHeader>
             <CardContent className="pb-4 z-10 relative">
               <p className="text-xs text-muted-foreground text-end flex items-center justify-end gap-1">
                 <TrendingUp className="h-3 w-3 text-emerald-500" />
-                <span className="text-emerald-500">+8.3%</span> {t('wallets.vs_last_month', { defaultValue: 'عن الشهر الماضي' })}
+                <span className="text-emerald-500">+8.3%</span> {t('wallets.vs_last_month')}
               </p>
             </CardContent>
             <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
@@ -317,10 +317,10 @@ export function WalletsPage() {
             <Card className="border border-border/50 bg-card/50 shadow-sm flex-1">
               <CardHeader className="pb-2 border-b border-border/30 flex flex-row items-center justify-between">
                 <select className="h-8 px-2 bg-muted/50 border rounded text-xs outline-none focus:ring-1 focus:ring-primary appearance-none cursor-pointer">
-                  <option value="7days">{t('wallets.last_7_days', { defaultValue: 'آخر 7 أيام' })}</option>
-                  <option value="30days">{t('wallets.last_30_days', { defaultValue: 'آخر 30 يوم' })}</option>
+                  <option value="7days">{t('wallets.last_7_days')}</option>
+                  <option value="30days">{t('wallets.last_30_days')}</option>
                 </select>
-                <CardTitle className="text-sm font-medium">{t('wallets.balances_evolution', { defaultValue: 'تطور الأرصدة' })}</CardTitle>
+                <CardTitle className="text-sm font-medium">{t('wallets.balances_evolution')}</CardTitle>
               </CardHeader>
               <CardContent className="pt-6 h-[250px] sm:h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
@@ -352,7 +352,7 @@ export function WalletsPage() {
                   <div className="absolute top-2 right-2 h-8 w-8 rounded-full bg-emerald-500/10 flex items-center justify-center">
                     <User className="h-4 w-4 text-emerald-500" />
                   </div>
-                  <p className="text-xs text-muted-foreground w-full text-end mt-4">{t('wallets.largest_wallet', { defaultValue: 'أكبر محفظة' })}</p>
+                  <p className="text-xs text-muted-foreground w-full text-end mt-4">{t('wallets.largest_wallet')}</p>
                   <div className="text-lg font-bold w-full text-end">{largestWallet ? formatCurrency(largestWallet.balance) : '-'}</div>
                   <p className="text-xs text-muted-foreground w-full text-end">{largestWallet?.user?.name || '-'}</p>
                 </CardContent>
@@ -363,7 +363,7 @@ export function WalletsPage() {
                   <div className="absolute top-2 right-2 h-8 w-8 rounded-full bg-blue-500/10 flex items-center justify-center">
                     <Plus className="h-4 w-4 text-blue-500" />
                   </div>
-                  <p className="text-xs text-muted-foreground w-full text-end mt-4">{t('wallets.balance_added_today', { defaultValue: 'الرصيد المضاف اليوم' })}</p>
+                  <p className="text-xs text-muted-foreground w-full text-end mt-4">{t('wallets.balance_added_today')}</p>
                   <div className="text-lg font-bold w-full text-end">{formatCurrency(0)}</div>
                 </CardContent>
               </Card>
@@ -373,7 +373,7 @@ export function WalletsPage() {
                   <div className="absolute top-2 right-2 h-8 w-8 rounded-full bg-purple-500/10 flex items-center justify-center">
                     <Activity className="h-4 w-4 text-purple-500" />
                   </div>
-                  <p className="text-xs text-muted-foreground w-full text-end mt-4">{t('wallets.operations_today', { defaultValue: 'عمليات اليوم' })}</p>
+                  <p className="text-xs text-muted-foreground w-full text-end mt-4">{t('wallets.operations_today')}</p>
                   <div className="text-lg font-bold w-full text-end">0</div>
                 </CardContent>
               </Card>
@@ -388,13 +388,13 @@ export function WalletsPage() {
                 <div className="relative flex-1 w-full">
                   <Search className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                   <Input
-                    placeholder={t('wallets.search_placeholder', { defaultValue: 'بحث عن مستخدم...' })}
+                    placeholder={t('wallets.search_placeholder')}
                     className="pe-10 w-full bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-border h-10"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
                 </div>
-                <CardTitle className="text-lg font-medium whitespace-nowrap">{t('wallets.list', { defaultValue: 'قائمة المحافظ' })}</CardTitle>
+                <CardTitle className="text-lg font-medium whitespace-nowrap">{t('wallets.list')}</CardTitle>
               </div>
             </CardHeader>
             <CardContent className="p-4 flex-1 overflow-y-auto max-h-[600px]">
@@ -405,7 +405,7 @@ export function WalletsPage() {
               ) : filteredWallets.length === 0 ? (
                 <div className="text-center py-12">
                   <Wallet className="h-12 w-12 mx-auto mb-2 text-muted-foreground opacity-20" />
-                  <p className="text-muted-foreground">{t('wallets.no_wallets', { defaultValue: 'لا توجد محافظ' })}</p>
+                  <p className="text-muted-foreground">{t('wallets.no_wallets')}</p>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -436,11 +436,11 @@ export function WalletsPage() {
                         <div className="flex items-center gap-6 text-sm text-muted-foreground">
                           <div className="text-center">
                             <p className="text-foreground font-medium mb-1">Jun 8, 2026</p>
-                            <span className="text-[11px]">{t('wallets.last_transaction', { defaultValue: 'آخر عملية' })}</span>
+                            <span className="text-[11px]">{t('wallets.last_transaction')}</span>
                           </div>
                           <div className="text-center">
                             <p className="text-foreground font-medium mb-1">{wallet._count.transactions}</p>
-                            <span className="text-[11px]">{t('wallets.num_transactions', { defaultValue: 'عدد المعاملات' })}</span>
+                            <span className="text-[11px]">{t('wallets.num_transactions')}</span>
                           </div>
                         </div>
 
@@ -448,7 +448,7 @@ export function WalletsPage() {
                           <div className="text-emerald-500 font-bold text-lg">{formatCurrency(wallet.balance)}</div>
                           <div className="flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)] animate-pulse"></span>
-                            {t('wallets.current_balance', { defaultValue: 'الرصيد الحالي' })}
+                            {t('wallets.current_balance')}
                           </div>
                         </div>
                       </div>
@@ -460,14 +460,14 @@ export function WalletsPage() {
                           onClick={() => openDetailsDialog(wallet)}
                         >
                           <FileText className="me-1 h-3.5 w-3.5" />
-                          {t('wallets.view_details', { defaultValue: 'عرض التفاصيل' })}
+                          {t('wallets.view_details')}
                         </Button>
                         <Button 
                           className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-xs h-9"
                           onClick={() => openRechargeDialog(wallet.user.email)}
                         >
                           <Plus className="me-1 h-3.5 w-3.5" />
-                          {t('wallets.charge_balance', { defaultValue: 'شحن رصيد' })}
+                          {t('wallets.charge_balance')}
                         </Button>
                       </div>
                     </div>
@@ -568,7 +568,7 @@ export function WalletsPage() {
       <Dialog open={detailsDialogOpen} onOpenChange={setDetailsDialogOpen}>
         <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>تفاصيل المحفظة</DialogTitle>
+            <DialogTitle>{t('wallets.view_details')}</DialogTitle>
           </DialogHeader>
           {isLoadingDetails ? (
             <div className="flex justify-center py-12">
@@ -588,7 +588,7 @@ export function WalletsPage() {
                   </div>
                 </div>
                 <div className="text-end">
-                  <p className="text-xs text-muted-foreground mb-0.5">الرصيد الحالي</p>
+                  <p className="text-xs text-muted-foreground mb-0.5">{t('wallets.current_balance')}</p>
                   <p className="font-bold text-xl text-emerald-500">{formatCurrency(detailsWallet.balance)}</p>
                 </div>
               </div>
@@ -597,11 +597,11 @@ export function WalletsPage() {
               <div>
                 <h4 className="text-sm font-medium mb-3 flex items-center gap-2">
                   <Clock className="h-4 w-4 text-muted-foreground" />
-                  سجل المعاملات ({detailsWallet.transactions?.length || 0})
+                  {t('wallet.transaction_history')} ({detailsWallet.transactions?.length || 0})
                 </h4>
                 {detailsWallet.transactions?.length === 0 ? (
                   <div className="text-center py-8 text-muted-foreground text-sm">
-                    لا توجد معاملات بعد
+                    {t('wallet.no_transactions')}
                   </div>
                 ) : (
                   <div className="space-y-2 max-h-[350px] overflow-y-auto pe-1">
@@ -615,10 +615,10 @@ export function WalletsPage() {
                           </div>
                           <div>
                             <p className="text-sm font-medium">
-                              {tx.reason === 'PURCHASE' ? 'عملية شراء' :
-                               tx.reason === 'REDEEM' ? 'استخدام كرت رصيد' :
-                               tx.reason === 'ADMIN_RECHARGE' ? 'شحن إداري' :
-                               tx.reason === 'REFUND' ? 'استرجاع' : tx.reason}
+{tx.reason === 'PURCHASE' ? t('wallet.reasons.PURCHASE') :
+ tx.reason === 'REDEEM' ? t('wallet.reasons.REDEEM') :
+ tx.reason === 'ADMIN_RECHARGE' ? t('wallet.reasons.ADMIN_RECHARGE') :
+ tx.reason === 'REFUND' ? t('wallet.reasons.REFUND') : tx.reason}
                             </p>
                             <p className="text-xs text-muted-foreground">
                               {tx.description || (tx.redeemCode?.code ? `كرت: ${tx.redeemCode.code}` : '')}

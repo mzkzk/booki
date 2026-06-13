@@ -179,7 +179,7 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
                 {isCheckingOut ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    {t('wallets.processing', { defaultValue: 'Processing...' })}
+                    {t('common.processing')}
                   </>
                 ) : (
                   `${t('cart.checkout')} (${formatCurrency(total)})`

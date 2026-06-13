@@ -146,8 +146,8 @@ export function ShopPage() {
         ) : !settings?.showProducts ? (
           <div className="text-center py-20 border rounded-xl bg-card">
             <BookOpen className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-20" />
-            <h3 className="text-lg font-medium text-muted-foreground">عرض المنتجات متوقف</h3>
-            <p className="text-sm text-muted-foreground">تم إيقاف عرض المنتجات مؤقتاً من قبل الإدارة.</p>
+            <h3 className="text-lg font-medium text-muted-foreground">{t('shop.products_hidden_title')}</h3>
+            <p className="text-sm text-muted-foreground">{t('shop.products_hidden_desc')}</p>
           </div>
         ) : filteredBooks.length === 0 ? (
           <div className="text-center py-20">

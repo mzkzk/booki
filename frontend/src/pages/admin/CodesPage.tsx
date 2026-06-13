@@ -125,7 +125,7 @@ export function CodesPage() {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'أكواد الشحن');
     XLSX.writeFile(wb, 'charging_codes_export.xlsx');
-    toast({ title: t('toast.success'), description: 'تم تصدير الأكواد بنجاح', variant: 'success' });
+    toast({ title: t('toast.success'), description: t('toast.codes_exported'), variant: 'success' });
   };
 
   // Metrics Calculations
@@ -166,26 +166,26 @@ export function CodesPage() {
           <div className="flex flex-wrap gap-2 w-full md:w-auto">
             <Button className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto" onClick={() => { setDialogOpen(true); setGeneratedCodes([]); }}>
               <Plus className="me-2 h-4 w-4" />
-              {t('codes.generate', { defaultValue: 'إنشاء كود شحن جديد' })}
+              {t('codes.generate')}
             </Button>
             <Button variant="outline" className="flex-1 sm:flex-none border-dashed hover:bg-muted/50 text-foreground border-border" onClick={handleExportCodes}>
               <Download className="me-2 h-4 w-4" />
-              {t('common.export', { defaultValue: 'تصدير' })}
+              {t('common.export')}
             </Button>
             <Button variant="outline" onClick={() => fetchCodes()} className="flex-1 sm:flex-none hover:bg-muted/50 text-foreground border-border">
               <RefreshCcw className="me-2 h-4 w-4" />
-              {t('common.refresh', { defaultValue: 'تحديث' })}
+              {t('common.refresh')}
             </Button>
           </div>
           <div className="flex flex-col items-end w-full md:w-auto">
             <div className="flex items-center gap-3">
-              <h1 className="text-3xl font-extrabold tracking-tight">{t('codes.title', { defaultValue: 'أكواد الشحن' })}</h1>
+              <h1 className="text-3xl font-extrabold tracking-tight">{t('codes.title')}</h1>
               <div className="h-10 w-10 rounded-lg bg-card border flex items-center justify-center">
                 <Gift className="h-5 w-5 text-muted-foreground" />
               </div>
             </div>
             <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1.5">
-              <span>{t('codes.description', { defaultValue: 'إدارة أكواد شحن المحافظ' })}</span>
+              <span>{t('codes.description')}</span>
             </p>
           </div>
         </div>
@@ -198,12 +198,12 @@ export function CodesPage() {
                 <Gift className="h-5 w-5 text-blue-500" />
               </div>
               <div className="text-end">
-                <CardTitle className="text-sm font-medium text-blue-500">{t('codes.total_codes', { defaultValue: 'إجمالي الأكواد' })}</CardTitle>
+                <CardTitle className="text-sm font-medium text-blue-500">{t('codes.total_codes')}</CardTitle>
                 <div className="text-2xl font-bold mt-1">{codes.length}</div>
               </div>
             </CardHeader>
             <CardContent className="pb-4 z-10 relative">
-              <p className="text-xs text-muted-foreground text-end">{t('codes.all_codes', { defaultValue: 'كل الأكواد' })}</p>
+              <p className="text-xs text-muted-foreground text-end">{t('codes.all_codes')}</p>
             </CardContent>
             <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
               <ResponsiveContainer width="100%" height="100%">
@@ -220,12 +220,12 @@ export function CodesPage() {
                 <CheckCircle2 className="h-5 w-5 text-emerald-500" />
               </div>
               <div className="text-end">
-                <CardTitle className="text-sm font-medium text-emerald-500">{t('codes.active_codes', { defaultValue: 'أكواد نشطة' })}</CardTitle>
+                <CardTitle className="text-sm font-medium text-emerald-500">{t('codes.active_codes')}</CardTitle>
                 <div className="text-2xl font-bold mt-1">{activeCodes.length}</div>
               </div>
             </CardHeader>
             <CardContent className="pb-4 z-10 relative">
-              <p className="text-xs text-muted-foreground text-end">{activePercentage}% {t('codes.of_total', { defaultValue: 'من إجمالي الأكواد' })}</p>
+              <p className="text-xs text-muted-foreground text-end">{activePercentage}% {t('codes.of_total')}</p>
             </CardContent>
             <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
               <ResponsiveContainer width="100%" height="100%">
@@ -242,12 +242,12 @@ export function CodesPage() {
                 <Clock className="h-5 w-5 text-amber-500" />
               </div>
               <div className="text-end">
-                <CardTitle className="text-sm font-medium text-amber-500">{t('codes.used_codes', { defaultValue: 'أكواد مستخدمة' })}</CardTitle>
+                <CardTitle className="text-sm font-medium text-amber-500">{t('codes.used_codes')}</CardTitle>
                 <div className="text-2xl font-bold mt-1">{usedCodes.length}</div>
               </div>
             </CardHeader>
             <CardContent className="pb-4 z-10 relative">
-              <p className="text-xs text-muted-foreground text-end">{usedPercentage}% {t('codes.of_total', { defaultValue: 'من إجمالي الأكواد' })}</p>
+              <p className="text-xs text-muted-foreground text-end">{usedPercentage}% {t('codes.of_total')}</p>
             </CardContent>
             <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
               <ResponsiveContainer width="100%" height="100%">
@@ -264,12 +264,12 @@ export function CodesPage() {
                 <XCircle className="h-5 w-5 text-red-500" />
               </div>
               <div className="text-end">
-                <CardTitle className="text-sm font-medium text-red-500">{t('codes.expired_codes', { defaultValue: 'أكواد منتهية' })}</CardTitle>
+                <CardTitle className="text-sm font-medium text-red-500">{t('codes.expired_codes')}</CardTitle>
                 <div className="text-2xl font-bold mt-1 text-red-500">{expiredCodes.length}</div>
               </div>
             </CardHeader>
             <CardContent className="pb-4 z-10 relative">
-              <p className="text-xs text-muted-foreground text-end">{expiredPercentage}% {t('codes.of_total', { defaultValue: 'من إجمالي الأكواد' })}</p>
+              <p className="text-xs text-muted-foreground text-end">{expiredPercentage}% {t('codes.of_total')}</p>
             </CardContent>
             <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
               <ResponsiveContainer width="100%" height="100%">
@@ -285,7 +285,7 @@ export function CodesPage() {
         <div className="flex flex-col lg:flex-row gap-3 bg-card/50 p-2 rounded-lg border shadow-sm items-center">
           <Button variant="outline" className="hidden lg:flex px-4 gap-2 border-dashed bg-transparent w-full lg:w-auto shrink-0 text-foreground border-border hover:bg-muted/50" onClick={clearFilters}>
             <FilterX className="h-4 w-4" />
-            {t('codes.clear_filters', { defaultValue: 'مسح الفلاتر' })}
+            {t('codes.clear_filters')}
           </Button>
           
           <div className="w-[1px] bg-border h-8 hidden lg:block mx-1"></div>
@@ -294,7 +294,7 @@ export function CodesPage() {
             <div className="relative flex-1 sm:flex-none">
               <MapPin className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <select className="h-10 w-full sm:w-[150px] pe-9 ps-3 bg-background border rounded-md text-sm text-foreground outline-none focus:ring-1 focus:ring-primary appearance-none cursor-pointer">
-                <option value="all">{t('codes.all_governorates', { defaultValue: 'كل المحافظات' })}</option>
+                <option value="all">{t('codes.all_governorates')}</option>
               </select>
             </div>
 
@@ -305,7 +305,7 @@ export function CodesPage() {
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
               >
-                <option value="all">{t('codes.all_statuses', { defaultValue: 'كل الحالات' })}</option>
+                <option value="all">{t('codes.all_statuses')}</option>
                 <option value="active">{t('codes.active')}</option>
                 <option value="used">{t('codes.used')}</option>
                 <option value="expired">{t('codes.expired')}</option>
@@ -319,10 +319,10 @@ export function CodesPage() {
                 value={periodFilter}
                 onChange={(e) => setPeriodFilter(e.target.value)}
               >
-                <option value="all">{t('codes.all_periods', { defaultValue: 'كل الفترات' })}</option>
-                <option value="today">{t('common.today', { defaultValue: 'اليوم' })}</option>
-                <option value="week">{t('common.this_week', { defaultValue: 'هذا الأسبوع' })}</option>
-                <option value="month">{t('common.this_month', { defaultValue: 'هذا الشهر' })}</option>
+                <option value="all">{t('codes.all_periods')}</option>
+                <option value="today">{t('common.today')}</option>
+                <option value="week">{t('common.this_week')}</option>
+                <option value="month">{t('common.this_month')}</option>
               </select>
             </div>
           </div>
@@ -332,7 +332,7 @@ export function CodesPage() {
           <div className="relative flex-1 w-full lg:w-auto">
             <Search className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             <Input
-              placeholder={t('codes.search_placeholder', { defaultValue: 'يبحث عن كود شحن...' })}
+              placeholder={t('codes.search_placeholder')}
               className="pe-10 w-full bg-transparent border-0 focus-visible:ring-0 shadow-none h-10"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -357,13 +357,13 @@ export function CodesPage() {
                 <table className="w-full text-sm text-start">
                   <thead className="text-muted-foreground border-b border-border/50 bg-muted/30">
                     <tr>
-                      <th className="py-4 px-4 font-medium text-end">{t('codes.actions', { defaultValue: 'الإجراءات' })}</th>
-                      <th className="py-4 px-4 font-medium text-center">{t('codes.created_at', { defaultValue: 'تاريخ الإنشاء' })}</th>
-                      <th className="py-4 px-4 font-medium text-center">{t('codes.used_at', { defaultValue: 'تاريخ الإستخدام' })}</th>
-                      <th className="py-4 px-4 font-medium text-center">{t('codes.used_by', { defaultValue: 'استخدم بواسطة' })}</th>
-                      <th className="py-4 px-4 font-medium text-center">{t('codes.status', { defaultValue: 'الحالة' })}</th>
-                      <th className="py-4 px-4 font-medium text-center">{t('codes.value', { defaultValue: 'القيمة' })}</th>
-                      <th className="py-4 px-4 font-medium text-start">{t('codes.code', { defaultValue: 'الكود' })}</th>
+                      <th className="py-4 px-4 font-medium text-end">{t('codes.actions')}</th>
+                      <th className="py-4 px-4 font-medium text-center">{t('codes.created_at')}</th>
+                      <th className="py-4 px-4 font-medium text-center">{t('codes.used_at')}</th>
+                      <th className="py-4 px-4 font-medium text-center">{t('codes.used_by')}</th>
+                      <th className="py-4 px-4 font-medium text-center">{t('codes.status')}</th>
+                      <th className="py-4 px-4 font-medium text-center">{t('codes.value')}</th>
+                      <th className="py-4 px-4 font-medium text-start">{t('codes.code')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/50">
@@ -409,12 +409,12 @@ export function CodesPage() {
                         <td className="py-3 px-4 text-center">
                           <span className="font-bold text-[14px]">{formatCurrency(code.amount)}</span>
                         </td>
-                        <td className="py-3 px-4">
-                          <div className="flex items-center justify-end gap-2 border bg-muted/30 rounded px-3 py-1.5 w-fit ms-auto">
+                        <td className="py-3 px-4 text-start">
+                          <div className="flex items-center justify-start gap-2 border bg-muted/30 rounded px-3 py-1.5 w-fit">
                             <span className="font-mono font-medium text-[13px]">{code.code}</span>
                             <button 
                               className="text-muted-foreground hover:text-foreground transition-colors" 
-                              title={t('common.copy', { defaultValue: 'نسخ' })}
+                              title={t('common.copy')}
                               onClick={() => copyToClipboard(code.code)}
                             >
                               {copiedCode === code.code ? (
@@ -461,14 +461,14 @@ export function CodesPage() {
               </div>
               <div className="flex items-center gap-3 text-sm text-muted-foreground">
                 <div className="flex items-center gap-2">
-                  <span>{t('common.show', { defaultValue: 'عرض' })}</span>
+                  <span>{t('common.show')}</span>
                   <select className="h-8 px-2 bg-transparent border rounded text-xs outline-none focus:ring-1 focus:ring-primary">
                     <option value="10">10</option>
                     <option value="20">20</option>
                   </select>
                 </div>
                 <span>
-                  {t('common.showing', { defaultValue: 'عرض' })} {(currentPage - 1) * itemsPerPage + 1} - {Math.min(currentPage * itemsPerPage, filteredCodes.length)} {t('common.of', { defaultValue: 'من' })} {filteredCodes.length}
+                  {t('common.showing')} {(currentPage - 1) * itemsPerPage + 1} - {Math.min(currentPage * itemsPerPage, filteredCodes.length)} {t('common.of')} {filteredCodes.length}
                 </span>
               </div>
             </div>

@@ -46,7 +46,7 @@ export function LoginPage() {
           <div className="flex justify-center mb-2">
             <BookOpen className="h-10 w-10 text-primary" />
           </div>
-          <CardTitle className="text-2xl font-bold">BookStore</CardTitle>
+          <CardTitle className="text-2xl font-bold">{t('common.app_name')}</CardTitle>
           <CardDescription>{t('auth.login')}</CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>

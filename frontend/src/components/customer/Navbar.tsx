@@ -34,7 +34,7 @@ export function Navbar({ children }: NavbarProps) {
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         <Link to="/shop" className="flex items-center gap-2 font-bold text-xl">
           <BookOpen className="h-6 w-6 text-primary" />
-          BookStore
+          {t('common.app_name')}
         </Link>
 
         <div className="flex items-center gap-4">

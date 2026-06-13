@@ -12,24 +12,6 @@ import * as XLSX from 'xlsx';
 import { subDays, isAfter, format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 
-interface OrderItem {
-  id: string;
-  book: {
-    id: string;
-    title: string;
-    coverImage?: string;
-  };
-  quantity: number;
-  price: number;
-}
-
-interface Order {
-  id: string;
-  total: number;
-  status: string;
-  items: OrderItem[];
-}
-
 export function ReportsPage() {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -75,7 +57,7 @@ export function ReportsPage() {
       setAllOrders(ordersRes.data?.data || ordersRes.data || []);
     } catch (error) {
       console.error('Error fetching reports data:', error);
-      toast({ title: t('toast.error'), description: 'Failed to load report data', variant: 'destructive' });
+      toast({ title: t('toast.error'), description: t('toast.error'), variant: 'destructive' });
     }
   };
 
@@ -129,10 +111,10 @@ export function ReportsPage() {
 
     // Distribution
     const statuses = {
-      COMPLETED: { count: 0, label: 'مكتمل', color: '#10b981' },
-      PROCESSING: { count: 0, label: 'قيد المعالجة', color: '#f59e0b' },
-      SHIPPING: { count: 0, label: 'قيد الشحن', color: '#3b82f6' },
-      CANCELLED: { count: 0, label: 'ملغي', color: '#ef4444' },
+      COMPLETED: { count: 0, label: t('reports.statusLabels.completed'), color: '#10b981' },
+      PROCESSING: { count: 0, label: t('reports.statusLabels.processing'), color: '#f59e0b' },
+      SHIPPING: { count: 0, label: t('reports.statusLabels.shipping'), color: '#3b82f6' },
+      CANCELLED: { count: 0, label: t('reports.statusLabels.cancelled'), color: '#ef4444' },
     };
 
     filteredOrders.forEach(o => {
@@ -269,10 +251,10 @@ export function ReportsPage() {
 
       // Download
       XLSX.writeFile(wb, `Booki_Report_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
-      toast({ title: "تم التصدير", description: "تم تحميل ملف الإكسيل بنجاح.", variant: "default" });
+      toast({ title: t('toast.success'), description: t('toast.export_success'), variant: "default" });
     } catch (error) {
       console.error(error);
-      toast({ title: t('toast.error'), description: "فشل في تصدير التقرير", variant: "destructive" });
+      toast({ title: t('toast.error'), description: t('toast.export_failed'), variant: "destructive" });
     }
   };
 
@@ -288,7 +270,7 @@ export function ReportsPage() {
           <div className="flex flex-wrap gap-2 w-full md:w-auto">
             <Button onClick={handleExport} className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto">
               <Download className="me-2 h-4 w-4" />
-              تصدير التقرير
+              {t('reports.export')}
             </Button>
             
             <div className="relative">
@@ -297,7 +279,7 @@ export function ReportsPage() {
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className="h-10 pe-8 ps-3 bg-card border rounded-md text-sm outline-none focus:ring-1 focus:ring-primary appearance-none cursor-pointer"
               >
-                <option value="all">كل الأقسام</option>
+                <option value="all">{t('reports.all_sections')}</option>
                 {categories.map((c, i) => <option key={i} value={c}>{c}</option>)}
               </select>
               <ChevronDown className="absolute end-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
@@ -310,9 +292,9 @@ export function ReportsPage() {
                 onChange={(e) => setTimeFilter(e.target.value)}
                 className="h-10 pe-8 ps-8 bg-card border rounded-md text-sm outline-none focus:ring-1 focus:ring-primary appearance-none cursor-pointer"
               >
-                <option value="30">آخر 30 يوم</option>
-                <option value="7">آخر 7 أيام</option>
-                <option value="year">هذا العام</option>
+                <option value="30">{t('reports.last30Days')}</option>
+                <option value="7">{t('reports.last7Days')}</option>
+                <option value="year">{t('reports.thisYear')}</option>
               </select>
               <ChevronDown className="absolute end-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             </div>
@@ -323,21 +305,21 @@ export function ReportsPage() {
                 onChange={(e) => setComparisonFilter(e.target.value)}
                 className="h-10 pe-8 ps-3 bg-card border rounded-md text-sm outline-none focus:ring-1 focus:ring-primary appearance-none cursor-pointer"
               >
-                <option value="previous">مقارنة مع الفترة السابقة</option>
-                <option value="none">بدون مقارنة</option>
+                <option value="previous">{t('reports.comparePrevious')}</option>
+                <option value="none">{t('reports.noComparison')}</option>
               </select>
               <ChevronDown className="absolute end-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             </div>
           </div>
           <div className="flex flex-col items-end w-full md:w-auto">
             <div className="flex items-center gap-3">
-              <h1 className="text-3xl font-extrabold tracking-tight">التقارير</h1>
+              <h1 className="text-3xl font-extrabold tracking-tight">{t('reports.title')}</h1>
               <div className="h-10 w-10 rounded-lg bg-card border flex items-center justify-center">
                 <BarChart className="h-5 w-5 text-muted-foreground" />
               </div>
             </div>
             <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1.5">
-              <span>مراقبة وتحليل أداء المتجر</span>
+              <span>{t('reports.description')}</span>
             </p>
           </div>
         </div>
@@ -350,13 +332,13 @@ export function ReportsPage() {
                 <ShoppingBag className="h-5 w-5 text-blue-500" />
               </div>
               <div className="text-end">
-                <CardTitle className="text-xs font-medium text-blue-500">إجمالي المبيعات</CardTitle>
+                <CardTitle className="text-xs font-medium text-blue-500">{t('reports.totalSales')}</CardTitle>
                 <div className="text-lg font-bold mt-1 text-foreground">{formatCurrency(totalSales)}</div>
               </div>
             </CardHeader>
             <CardContent className="pb-4 z-10 relative">
               <p className="text-[10px] text-muted-foreground text-end flex items-center justify-end gap-1">
-                <span className="text-emerald-500">+12.5%</span> من الفترة السابقة
+                <span className="text-emerald-500">+12.5%</span> {t('reports.fromPrevious')}
               </p>
             </CardContent>
             <div className="absolute bottom-0 left-0 right-0 h-12 opacity-30 group-hover:opacity-60 transition-opacity">
@@ -372,7 +354,7 @@ export function ReportsPage() {
                 <ShoppingCart className="h-5 w-5 text-emerald-500" />
               </div>
               <div className="text-end">
-                <CardTitle className="text-xs font-medium text-emerald-500">إجمالي الطلبات</CardTitle>
+                <CardTitle className="text-xs font-medium text-emerald-500">{t('reports.totalOrders')}</CardTitle>
                 <div className="text-xl font-bold mt-1 text-foreground">{totalOrders}</div>
               </div>
             </CardHeader>
@@ -394,7 +376,7 @@ export function ReportsPage() {
                 <Users className="h-5 w-5 text-purple-500" />
               </div>
               <div className="text-end">
-                <CardTitle className="text-xs font-medium text-purple-500">إجمالي المستخدمين</CardTitle>
+                <CardTitle className="text-xs font-medium text-purple-500">{t('reports.totalUsers')}</CardTitle>
                 <div className="text-xl font-bold mt-1 text-foreground">{totalUsers}</div>
               </div>
             </CardHeader>
@@ -416,7 +398,7 @@ export function ReportsPage() {
                 <Coins className="h-5 w-5 text-amber-500" />
               </div>
               <div className="text-end">
-                <CardTitle className="text-xs font-medium text-amber-500">متوسط قيمة الطلب</CardTitle>
+                <CardTitle className="text-xs font-medium text-amber-500">{t('reports.avgOrderValue')}</CardTitle>
                 <div className="text-lg font-bold mt-1 text-foreground">{formatCurrency(avgOrderValue)}</div>
               </div>
             </CardHeader>
@@ -438,7 +420,7 @@ export function ReportsPage() {
                 <Package className="h-5 w-5 text-cyan-500" />
               </div>
               <div className="text-end">
-                <CardTitle className="text-xs font-medium text-cyan-500">عدد المنتجات</CardTitle>
+                <CardTitle className="text-xs font-medium text-cyan-500">{t('reports.productsCount')}</CardTitle>
                 <div className="text-xl font-bold mt-1 text-foreground">{totalProducts}</div>
               </div>
             </CardHeader>
@@ -460,7 +442,7 @@ export function ReportsPage() {
           {/* Sales by Category Donut */}
           <Card className="border border-border/50 bg-card/50 shadow-sm lg:col-span-1">
             <CardHeader className="pb-2 text-center">
-              <CardTitle className="text-sm font-medium text-center">المبيعات حسب الفئة</CardTitle>
+              <CardTitle className="text-sm font-medium text-center">{t('reports.salesByCategory')}</CardTitle>
             </CardHeader>
             <CardContent className="pt-0 flex flex-col items-center">
               <div className="h-[200px] w-full relative flex items-center justify-center">
@@ -485,7 +467,7 @@ export function ReportsPage() {
                 {/* Center Label */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none mt-2">
                   <span className="text-lg font-bold text-foreground">{formatCurrency(totalSales)}</span>
-                  <span className="text-[10px] text-muted-foreground mt-0.5">إجمالي المبيعات</span>
+                  <span className="text-[10px] text-muted-foreground mt-0.5">{t('reports.totalSales')}</span>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-x-6 gap-y-2 w-full px-2 mt-2">
@@ -498,7 +480,7 @@ export function ReportsPage() {
                     <span className="font-medium text-end">{cat.value}%</span>
                   </div>
                 )) : (
-                  <div className="col-span-2 text-center text-xs text-muted-foreground py-2">لا توجد بيانات</div>
+                  <div className="col-span-2 text-center text-xs text-muted-foreground py-2">{t('reports.noData')}</div>
                 )}
               </div>
             </CardContent>
@@ -508,11 +490,11 @@ export function ReportsPage() {
           <Card className="border border-border/50 bg-card/50 shadow-sm lg:col-span-2">
             <CardHeader className="pb-0 flex flex-row items-center justify-between border-b border-border/30 px-6 py-4">
               <div className="flex gap-1 bg-muted/50 p-1 rounded-md">
-                <button onClick={() => setChartGranularity('daily')} className={`px-3 py-1 text-xs rounded font-medium transition-colors ${chartGranularity === 'daily' ? 'bg-blue-600 text-white' : 'text-muted-foreground hover:bg-muted'}`}>يومي</button>
-                <button onClick={() => setChartGranularity('weekly')} className={`px-3 py-1 text-xs rounded font-medium transition-colors ${chartGranularity === 'weekly' ? 'bg-blue-600 text-white' : 'text-muted-foreground hover:bg-muted'}`}>أسبوعي</button>
-                <button onClick={() => setChartGranularity('monthly')} className={`px-3 py-1 text-xs rounded font-medium transition-colors ${chartGranularity === 'monthly' ? 'bg-blue-600 text-white' : 'text-muted-foreground hover:bg-muted'}`}>شهري</button>
+                <button onClick={() => setChartGranularity('daily')} className={`px-3 py-1 text-xs rounded font-medium transition-colors ${chartGranularity === 'daily' ? 'bg-blue-600 text-white' : 'text-muted-foreground hover:bg-muted'}`}>{t('reports.daily')}</button>
+                <button onClick={() => setChartGranularity('weekly')} className={`px-3 py-1 text-xs rounded font-medium transition-colors ${chartGranularity === 'weekly' ? 'bg-blue-600 text-white' : 'text-muted-foreground hover:bg-muted'}`}>{t('reports.weekly')}</button>
+                <button onClick={() => setChartGranularity('monthly')} className={`px-3 py-1 text-xs rounded font-medium transition-colors ${chartGranularity === 'monthly' ? 'bg-blue-600 text-white' : 'text-muted-foreground hover:bg-muted'}`}>{t('reports.monthly')}</button>
               </div>
-              <CardTitle className="text-sm font-medium">المبيعات خلال الفترة</CardTitle>
+              <CardTitle className="text-sm font-medium">{t('reports.salesDuringPeriod')}</CardTitle>
             </CardHeader>
             <CardContent className="pt-6 h-[250px] relative">
               <ResponsiveContainer width="100%" height="100%">
@@ -531,16 +513,16 @@ export function ReportsPage() {
                     contentStyle={{ backgroundColor: '#111', borderColor: '#333', borderRadius: '8px' }}
                     itemStyle={{ color: '#10b981' }}
                   />
-                  <Line type="monotone" dataKey="current" name="الفترة الحالية" stroke="#3b82f6" strokeWidth={2} dot={{ r: 4, fill: '#3b82f6', strokeWidth: 2, stroke: '#111' }} activeDot={{ r: 6 }} />
+                  <Line type="monotone" dataKey="current" name={t('reports.currentPeriod')} stroke="#3b82f6" strokeWidth={2} dot={{ r: 4, fill: '#3b82f6', strokeWidth: 2, stroke: '#111' }} activeDot={{ r: 6 }} />
                   {comparisonFilter === 'previous' && (
-                    <Line type="monotone" dataKey="previous" name="الفترة السابقة" stroke="#10b981" strokeWidth={2} strokeDasharray="4 4" dot={{ r: 3, fill: '#10b981', strokeWidth: 2, stroke: '#111' }} />
+                    <Line type="monotone" dataKey="previous" name={t('reports.previousPeriod')} stroke="#10b981" strokeWidth={2} strokeDasharray="4 4" dot={{ r: 3, fill: '#10b981', strokeWidth: 2, stroke: '#111' }} />
                   )}
                 </LineChart>
               </ResponsiveContainer>
               <div className="flex items-center justify-center gap-6 mt-4 text-xs text-muted-foreground pb-2">
-                <div className="flex items-center gap-1.5"><span className="h-1.5 w-3 bg-blue-500 rounded-full"></span> الفترة الحالية</div>
+                <div className="flex items-center gap-1.5"><span className="h-1.5 w-3 bg-blue-500 rounded-full"></span> {t('reports.currentPeriod')}</div>
                 {comparisonFilter === 'previous' && (
-                  <div className="flex items-center gap-1.5"><span className="h-1.5 w-3 bg-emerald-500 rounded-full opacity-70 border-dashed border border-emerald-500"></span> الفترة السابقة</div>
+                  <div className="flex items-center gap-1.5"><span className="h-1.5 w-3 bg-emerald-500 rounded-full opacity-70 border-dashed border border-emerald-500"></span> {t('reports.previousPeriod')}</div>
                 )}
               </div>
             </CardContent>
@@ -552,14 +534,14 @@ export function ReportsPage() {
           {/* Best Sellers */}
           <Card className="border border-border/50 bg-card/50 shadow-sm">
             <CardHeader className="pb-4 flex flex-row items-center justify-between border-b border-border/30">
-              <span className="text-xs text-blue-500 cursor-pointer hover:underline">عرض الكل</span>
-              <CardTitle className="text-sm font-medium">أفضل المنتجات مبيعاً</CardTitle>
+              <span className="text-xs text-blue-500 cursor-pointer hover:underline">{t('reports.viewAll')}</span>
+              <CardTitle className="text-sm font-medium">{t('reports.bestSellers')}</CardTitle>
             </CardHeader>
             <CardContent className="pt-4 p-0">
               <div className="px-4 pb-2 text-[11px] text-muted-foreground flex justify-between">
-                <div className="w-[45%] text-end">المنتج</div>
-                <div className="w-[20%] text-center">الطلبات</div>
-                <div className="w-[35%] text-start">المبيعات</div>
+                <div className="w-[45%] text-end">{t('reports.product')}</div>
+                <div className="w-[20%] text-center">{t('reports.orders')}</div>
+                <div className="w-[35%] text-start">{t('reports.sales')}</div>
               </div>
               <div className="divide-y divide-border/30 px-4">
                 {bestSellers.length > 0 ? bestSellers.map((product, i) => (
@@ -576,7 +558,7 @@ export function ReportsPage() {
                     <div className="w-[35%] text-start font-medium">{formatCurrency(product.sales)}</div>
                   </div>
                 )) : (
-                  <div className="py-8 text-center text-muted-foreground text-xs">لا توجد مبيعات كافية</div>
+                  <div className="py-8 text-center text-muted-foreground text-xs">{t('reports.insufficientSales')}</div>
                 )}
               </div>
             </CardContent>
@@ -585,7 +567,7 @@ export function ReportsPage() {
           {/* Order Distribution Donut */}
           <Card className="border border-border/50 bg-card/50 shadow-sm">
             <CardHeader className="pb-2 text-center">
-              <CardTitle className="text-sm font-medium text-center">توزيع الطلبات حسب الحالة</CardTitle>
+              <CardTitle className="text-sm font-medium text-center">{t('reports.orderDistribution')}</CardTitle>
             </CardHeader>
             <CardContent className="pt-0 flex flex-col items-center">
               <div className="h-[180px] w-full relative flex items-center justify-center">
@@ -610,7 +592,7 @@ export function ReportsPage() {
                 {/* Center Label */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none mt-2">
                   <span className="text-xl font-bold text-foreground">{totalOrders}</span>
-                  <span className="text-[10px] text-muted-foreground mt-0.5">إجمالي الطلبات</span>
+                  <span className="text-[10px] text-muted-foreground mt-0.5">{t('reports.totalOrdersShort')}</span>
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-y-2 w-full px-8 mt-4">
@@ -630,7 +612,7 @@ export function ReportsPage() {
           {/* Performance Summary */}
           <Card className="border border-border/50 bg-card/50 shadow-sm">
             <CardHeader className="pb-4 border-b border-border/30 text-end">
-              <CardTitle className="text-sm font-medium">ملخص الأداء</CardTitle>
+              <CardTitle className="text-sm font-medium">{t('reports.performanceSummary')}</CardTitle>
             </CardHeader>
             <CardContent className="pt-4 px-6 space-y-4">
               
@@ -639,7 +621,7 @@ export function ReportsPage() {
                   <div className="h-7 w-7 rounded-full bg-blue-500/10 flex items-center justify-center">
                     <ShoppingBag className="h-3.5 w-3.5 text-blue-500" />
                   </div>
-                  <span className="text-muted-foreground">إجمالي المبيعات</span>
+                  <span className="text-muted-foreground">{t('reports.totalSales')}</span>
                 </div>
                 <span className="font-bold">{formatCurrency(totalSales)}</span>
               </div>
@@ -649,7 +631,7 @@ export function ReportsPage() {
                   <div className="h-7 w-7 rounded-full bg-emerald-500/10 flex items-center justify-center">
                     <ShoppingCart className="h-3.5 w-3.5 text-emerald-500" />
                   </div>
-                  <span className="text-muted-foreground">إجمالي الطلبات</span>
+                  <span className="text-muted-foreground">{t('reports.totalOrders')}</span>
                 </div>
                 <span className="font-bold">{totalOrders}</span>
               </div>
@@ -659,7 +641,7 @@ export function ReportsPage() {
                   <div className="h-7 w-7 rounded-full bg-purple-500/10 flex items-center justify-center">
                     <Users className="h-3.5 w-3.5 text-purple-500" />
                   </div>
-                  <span className="text-muted-foreground">إجمالي المستخدمين</span>
+                  <span className="text-muted-foreground">{t('reports.totalUsers')}</span>
                 </div>
                 <span className="font-bold">{totalUsers}</span>
               </div>
@@ -669,7 +651,7 @@ export function ReportsPage() {
                   <div className="h-7 w-7 rounded-full bg-amber-500/10 flex items-center justify-center">
                     <Coins className="h-3.5 w-3.5 text-amber-500" />
                   </div>
-                  <span className="text-muted-foreground">متوسط قيمة الطلب</span>
+                  <span className="text-muted-foreground">{t('reports.avgOrderValue')}</span>
                 </div>
                 <span className="font-bold">{formatCurrency(avgOrderValue)}</span>
               </div>
@@ -679,7 +661,7 @@ export function ReportsPage() {
                   <div className="h-7 w-7 rounded-full bg-cyan-500/10 flex items-center justify-center">
                     <Activity className="h-3.5 w-3.5 text-cyan-500" />
                   </div>
-                  <span className="text-muted-foreground">معدل التحويل</span>
+                  <span className="text-muted-foreground">{t('reports.conversionRate')}</span>
                 </div>
                 <span className="font-bold">{conversionRate}%</span>
               </div>

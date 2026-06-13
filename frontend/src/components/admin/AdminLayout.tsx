@@ -2,15 +2,6 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Separator } from '@/components/ui/separator';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import {
   BookOpen,
   LayoutDashboard,
@@ -19,6 +10,8 @@ import {
   ShoppingCart,
   Wallet,
   Users,
+  BarChart3,
+  Settings,
   LogOut,
   Menu,
   X,
@@ -47,6 +40,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     { path: '/admin/codes', label: t('nav.codes'), icon: Gift },
     { path: '/admin/wallets', label: t('nav.wallets'), icon: Wallet },
     { path: '/admin/users', label: t('nav.users', { defaultValue: 'Users' }), icon: Users },
+    { path: '/admin/reports', label: t('nav.reports', { defaultValue: 'Reports' }), icon: BarChart3 },
+    { path: '/admin/settings', label: t('nav.settings', { defaultValue: 'Settings' }), icon: Settings },
   ];
 
   const handleLogout = async () => {
@@ -67,7 +62,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed lg:static inset-y-0 left-0 z-50 w-64 bg-card border-r transform transition-transform duration-200 ease-in-out lg:transform-none',
+          'fixed inset-y-0 left-0 z-50 w-64 bg-card border-r transform transition-transform duration-200 ease-in-out lg:transform-none',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
@@ -75,7 +70,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           <div className="flex items-center justify-between h-16 px-6 border-b">
             <Link to="/admin/dashboard" className="flex items-center gap-2 font-bold text-xl">
               <BookOpen className="h-6 w-6 text-primary" />
-              BookStore
+              {t('common.app_name')}
             </Link>
             <Button
               variant="ghost"
@@ -87,31 +82,31 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             </Button>
           </div>
 
-          <nav className="flex-1 px-4 py-4 space-y-1">
-            {navItems.map((item) => {
-              const isActive = location.pathname === item.path;
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  onClick={() => setSidebarOpen(false)}
-                  className={cn(
-                    'flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold transition-colors',
-                    isActive
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-                  )}
-                >
-                  <Icon className="h-4 w-4" />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+          <nav className="flex-1 flex flex-col px-4 py-4">
+            <div className="space-y-1">
+              {navItems.map((item) => {
+                const isActive = location.pathname === item.path;
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    onClick={() => setSidebarOpen(false)}
+                    className={cn(
+                      'flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold transition-colors',
+                      isActive
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </div>
 
-          <div className="p-4 border-t">
-            <div className="flex items-center gap-3">
+            <div className="mt-auto flex items-center gap-3 px-3 py-2">
               <Avatar className="h-8 w-8">
                 <AvatarFallback className="bg-primary text-primary-foreground text-xs">
                   {user?.name?.charAt(0).toUpperCase() || 'A'}
@@ -121,16 +116,16 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 <p className="text-sm font-medium truncate">{user?.name}</p>
                 <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
               </div>
-              <Button variant="ghost" size="icon" onClick={handleLogout} className="text-destructive">
+              <Button variant="ghost" size="icon" onClick={handleLogout} className="text-destructive shrink-0">
                 <LogOut className="h-4 w-4" />
               </Button>
             </div>
-          </div>
+          </nav>
         </div>
       </aside>
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 lg:ml-64">
         <header className="h-16 border-b bg-card flex items-center justify-between px-4 lg:px-8">
           <div className="flex items-center">
             <Button

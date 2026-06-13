@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AdminLayout } from '@/components/admin/AdminLayout';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -37,12 +37,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
-import { RefreshCcw, Loader2, ShoppingCart, Package, Eye, Edit, User, Plus, Download } from 'lucide-react';
+import { RefreshCcw, Loader2, ShoppingCart, Package, Eye, Edit, User } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useToast } from '@/hooks/useToast';
 import type { Order } from '@/types';
 import api from '@/lib/api';
-import * as XLSX from 'xlsx';
 
 export function OrdersAdminPage() {
   const { t } = useTranslation();
@@ -100,7 +99,7 @@ export function OrdersAdminPage() {
   const handleUpdateStatus = async (orderId: string, status: string) => {
     try {
       const { data } = await api.put(`/orders/${orderId}/status`, { status });
-      toast({ title: t('toast.success'), description: t('toast.order_updated', { defaultValue: 'Order updated' }), variant: 'success' });
+      toast({ title: t('toast.success'), description: t('toast.order_updated'), variant: 'success' });
       fetchOrders();
       // Update the view modal if it's showing this order
       if (viewOrder && viewOrder.id === orderId) {
@@ -164,28 +163,28 @@ export function OrdersAdminPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>{t('orders.order_id')}</TableHead>
-                      <TableHead>{t('orders.customer')}</TableHead>
-                      <TableHead>{t('orders.items')}</TableHead>
+                      <TableHead className="text-start">{t('orders.order_id')}</TableHead>
+                      <TableHead className="text-start">{t('orders.customer')}</TableHead>
+                      <TableHead className="text-start">{t('orders.items')}</TableHead>
                       <TableHead className="text-end">{t('orders.total')}</TableHead>
-                      <TableHead>{t('orders.status')}</TableHead>
-                      <TableHead>{t('orders.date')}</TableHead>
+                      <TableHead className="text-center">{t('orders.status')}</TableHead>
+                      <TableHead className="text-center">{t('orders.date')}</TableHead>
                       <TableHead className="text-end">{t('orders.actions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {orders.map((order) => (
                       <TableRow key={order.id}>
-                        <TableCell className="font-mono text-sm">
+                        <TableCell className="font-mono text-sm text-start">
                           #{order.id.slice(0, 8).toUpperCase()}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="text-start">
                           <div>
                             <p className="font-medium text-sm">{order.user?.name}</p>
                             <p className="text-xs text-muted-foreground">{order.user?.email}</p>
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="text-start">
                           <div className="text-sm">
                             {order.items.map((item, i) => (
                               <div key={item.id}>
@@ -198,8 +197,8 @@ export function OrdersAdminPage() {
                         <TableCell className="text-end font-bold">
                           {formatCurrency(order.total)}
                         </TableCell>
-                        <TableCell>{getStatusBadge(order.status)}</TableCell>
-                        <TableCell className="text-sm whitespace-nowrap">
+                        <TableCell className="text-center">{getStatusBadge(order.status)}</TableCell>
+                        <TableCell className="text-sm whitespace-nowrap text-center">
                           {formatDate(order.createdAt)}
                         </TableCell>
                         <TableCell className="text-end">
@@ -219,7 +218,7 @@ export function OrdersAdminPage() {
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end" className="w-48">
-                                <DropdownMenuLabel>{t('orders.change_status', { defaultValue: 'Change Status' })}</DropdownMenuLabel>
+                                <DropdownMenuLabel>{t('orders.change_status')}</DropdownMenuLabel>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem onClick={() => handleUpdateStatus(order.id, 'PENDING')}>
                                   {t('orders.status_pending')}
@@ -277,7 +276,7 @@ export function OrdersAdminPage() {
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center justify-between">
-              <span>{t('orders.order_details', { defaultValue: 'Order Details' })} #{viewOrder?.id.slice(0, 8).toUpperCase()}</span>
+              <span>{t('orders.order_details')} #{viewOrder?.id.slice(0, 8).toUpperCase()}</span>
               {viewOrder && getStatusBadge(viewOrder.status)}
             </DialogTitle>
           </DialogHeader>
@@ -292,8 +291,8 @@ export function OrdersAdminPage() {
                     {t('orders.customer')}
                   </h3>
                   <div className="space-y-2 text-sm">
-                    <p><span className="text-muted-foreground">{t('auth.fullName', { defaultValue: 'Name' })}:</span> <span className="font-medium">{viewOrder.user?.name}</span></p>
-                    <p><span className="text-muted-foreground">{t('auth.email', { defaultValue: 'Email' })}:</span> <span className="font-medium">{viewOrder.user?.email}</span></p>
+                    <p><span className="text-muted-foreground">{t('auth.fullName')}:</span> <span className="font-medium">{viewOrder.user?.name}</span></p>
+                    <p><span className="text-muted-foreground">{t('auth.email')}:</span> <span className="font-medium">{viewOrder.user?.email}</span></p>
                     <p><span className="text-muted-foreground">{t('orders.date')}:</span> <span className="font-medium">{formatDate(viewOrder.createdAt)}</span></p>
                   </div>
                 </div>
@@ -302,7 +301,7 @@ export function OrdersAdminPage() {
                 <div className="space-y-4 bg-muted/30 p-4 rounded-lg border">
                   <h3 className="font-semibold text-lg flex items-center gap-2">
                     <Package className="h-5 w-5 text-primary" />
-                    {t('orders.status', { defaultValue: 'Status Controls' })}
+                    {t('orders.status')}
                   </h3>
                   <div className="flex flex-wrap gap-2">
                     <Button 
@@ -371,15 +370,15 @@ export function OrdersAdminPage() {
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-muted/50">
-                        <TableHead>{t('books.book_title', { defaultValue: 'Book' })}</TableHead>
+                        <TableHead className="text-start">{t('books.book_title')}</TableHead>
                         <TableHead className="text-center">{t('orders.qty')}</TableHead>
-                        <TableHead className="text-end">{t('books.price', { defaultValue: 'Price' })}</TableHead>
+                        <TableHead className="text-end">{t('books.price')}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {viewOrder.items.map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell>
+                          <TableRow key={item.id}>
+                          <TableCell className="text-start">
                             <p className="font-medium">{item.book.title}</p>
                             <p className="text-xs text-muted-foreground">{item.book.author}</p>
                           </TableCell>

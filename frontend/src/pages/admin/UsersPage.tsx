@@ -24,7 +24,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
-import { Search, Loader2, Edit, Trash2, Shield, User, Eye, Users, Download, Filter, CalendarDays, Wallet, Plus, CheckCircle2, CreditCard, Banknote } from 'lucide-react';
+import { Search, Loader2, Edit, Trash2, Shield, User, Eye, Users, Download, Filter, CalendarDays, Wallet, Plus, CheckCircle2 } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import type { User as UserType } from '@/types';
@@ -180,11 +180,11 @@ export default function UsersPage() {
         targetUserId: walletUser.id,
         code: rechargeCode
       });
-      toast({ title: t('toast.success', { defaultValue: 'نجاح' }), description: 'تم شحن المحفظة بنجاح باستخدام الكرت', variant: 'success' });
+      toast({ title: t('toast.success'), description: t('toast.recharge_success'), variant: 'success' });
       setWalletDialogOpen(false);
       fetchUsers();
     } catch (error: any) {
-      toast({ title: t('toast.error'), description: error.response?.data?.error || 'الكرت غير صالح أو مستخدم مسبقاً', variant: 'destructive' });
+      toast({ title: t('toast.error'), description: error.response?.data?.error || t('toast.recharge_failed'), variant: 'destructive' });
     } finally {
       setIsRecharging(false);
     }
@@ -195,12 +195,12 @@ export default function UsersPage() {
     setIsAdding(true);
     try {
       await api.post('/users', addForm);
-      toast({ title: t('toast.success', { defaultValue: 'نجاح' }), description: 'تمت إضافة المستخدم بنجاح', variant: 'success' });
+      toast({ title: t('toast.success'), description: t('toast.success'), variant: 'success' });
       setAddDialogOpen(false);
       setAddForm({ name: '', email: '', password: '', role: 'CUSTOMER' });
       fetchUsers();
     } catch (error: any) {
-      toast({ title: t('toast.error'), description: error.response?.data?.error || 'فشل إضافة المستخدم', variant: 'destructive' });
+      toast({ title: t('toast.error'), description: error.response?.data?.error || t('toast.error'), variant: 'destructive' });
     } finally {
       setIsAdding(false);
     }
@@ -233,22 +233,22 @@ export default function UsersPage() {
           <div className="flex flex-wrap gap-2 w-full md:w-auto">
             <Button className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto" onClick={() => setAddDialogOpen(true)}>
               <Plus className="me-2 h-4 w-4" />
-              {t('users.add_user', { defaultValue: 'إضافة مستخدم' })}
+              {t('users.add_user')}
             </Button>
             <Button variant="outline" className="flex-1 sm:flex-none border-dashed hover:bg-muted/50 text-muted-foreground" onClick={handleExportUsers}>
               <Download className="me-2 h-4 w-4" />
-              {t('common.export', { defaultValue: 'تصدير' })}
+              {t('common.export')}
             </Button>
           </div>
           <div className="flex flex-col items-end w-full md:w-auto">
             <div className="flex items-center gap-3">
-              <h1 className="text-3xl font-extrabold tracking-tight">{t('users.title', { defaultValue: 'المستخدمين' })}</h1>
+              <h1 className="text-3xl font-extrabold tracking-tight">{t('users.title')}</h1>
               <div className="h-10 w-10 rounded-lg bg-card border flex items-center justify-center">
                 <Users className="h-5 w-5 text-muted-foreground" />
               </div>
             </div>
             <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1.5">
-              <span>{t('users.description', { defaultValue: 'إدارة جميع مستخدمي المتجر' })}</span>
+              <span>{t('users.description')}</span>
             </p>
           </div>
         </div>
@@ -261,12 +261,12 @@ export default function UsersPage() {
                 <Users className="h-5 w-5 text-blue-500" />
               </div>
               <div className="text-end">
-                <CardTitle className="text-sm font-medium text-blue-500">{t('users.total_users', { defaultValue: 'إجمالي المستخدمين' })}</CardTitle>
+                <CardTitle className="text-sm font-medium text-blue-500">{t('users.total_users')}</CardTitle>
                 <div className="text-2xl font-bold mt-1 text-foreground">{totalUsers}</div>
               </div>
             </CardHeader>
             <CardContent className="pb-4 z-10 relative">
-              <p className="text-xs text-muted-foreground text-end">{t('users.all_registered', { defaultValue: 'جميع المستخدمين المسجلين' })}</p>
+              <p className="text-xs text-muted-foreground text-end">{t('users.all_registered')}</p>
             </CardContent>
             <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
               <ResponsiveContainer width="100%" height="100%">
@@ -283,12 +283,12 @@ export default function UsersPage() {
                 <CheckCircle2 className="h-5 w-5 text-emerald-500" />
               </div>
               <div className="text-end">
-                <CardTitle className="text-sm font-medium text-emerald-500">{t('users.active_users', { defaultValue: 'المستخدمون النشطون' })}</CardTitle>
+                <CardTitle className="text-sm font-medium text-emerald-500">{t('users.active_users')}</CardTitle>
                 <div className="text-2xl font-bold mt-1 text-foreground">{activeUsers.length}</div>
               </div>
             </CardHeader>
             <CardContent className="pb-4 z-10 relative">
-              <p className="text-xs text-muted-foreground text-end">{activePercentage}% {t('users.of_total', { defaultValue: 'من إجمالي المستخدمين' })}</p>
+              <p className="text-xs text-muted-foreground text-end">{activePercentage}% {t('users.of_total')}</p>
             </CardContent>
             <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
               <ResponsiveContainer width="100%" height="100%">
@@ -305,12 +305,12 @@ export default function UsersPage() {
                 <Shield className="h-5 w-5 text-purple-500" />
               </div>
               <div className="text-end">
-                <CardTitle className="text-sm font-medium text-purple-500">{t('users.admins', { defaultValue: 'المدراء' })}</CardTitle>
+                <CardTitle className="text-sm font-medium text-purple-500">{t('users.admins')}</CardTitle>
                 <div className="text-2xl font-bold mt-1 text-foreground">{admins.length}</div>
               </div>
             </CardHeader>
             <CardContent className="pb-4 z-10 relative">
-              <p className="text-xs text-muted-foreground text-end">{adminPercentage}% {t('users.of_total', { defaultValue: 'من إجمالي المستخدمين' })}</p>
+              <p className="text-xs text-muted-foreground text-end">{adminPercentage}% {t('users.of_total')}</p>
             </CardContent>
             <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
               <ResponsiveContainer width="100%" height="100%">
@@ -327,12 +327,12 @@ export default function UsersPage() {
                 <User className="h-5 w-5 text-amber-500" />
               </div>
               <div className="text-end">
-                <CardTitle className="text-sm font-medium text-amber-500">{t('users.customers', { defaultValue: 'العملاء' })}</CardTitle>
+                <CardTitle className="text-sm font-medium text-amber-500">{t('users.customers')}</CardTitle>
                 <div className="text-2xl font-bold mt-1 text-foreground">{customers.length}</div>
               </div>
             </CardHeader>
             <CardContent className="pb-4 z-10 relative">
-              <p className="text-xs text-muted-foreground text-end">{customerPercentage}% {t('users.of_total', { defaultValue: 'من إجمالي المستخدمين' })}</p>
+              <p className="text-xs text-muted-foreground text-end">{customerPercentage}% {t('users.of_total')}</p>
             </CardContent>
             <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
               <ResponsiveContainer width="100%" height="100%">
@@ -350,7 +350,7 @@ export default function UsersPage() {
             <div className="relative flex-1 sm:flex-none">
               <Filter className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <select className="h-10 w-full sm:w-[130px] pe-9 ps-3 bg-transparent border rounded-md text-sm outline-none focus:ring-1 focus:ring-primary appearance-none cursor-pointer">
-                <option value="all">{t('users.all_roles', { defaultValue: 'كل الأدوار' })}</option>
+                <option value="all">{t('users.all_roles')}</option>
                 <option value="CUSTOMER">{t('users.customer')}</option>
                 <option value="ADMIN">{t('users.admin')}</option>
               </select>
@@ -359,7 +359,7 @@ export default function UsersPage() {
             <div className="relative flex-1 sm:flex-none">
               <Users className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <select className="h-10 w-full sm:w-[130px] pe-9 ps-3 bg-transparent border rounded-md text-sm outline-none focus:ring-1 focus:ring-primary appearance-none cursor-pointer">
-                <option value="all">{t('users.all_statuses', { defaultValue: 'كل الحالات' })}</option>
+                <option value="all">{t('users.all_statuses')}</option>
                 <option value="active">{t('users.active')}</option>
                 <option value="inactive">{t('users.inactive')}</option>
               </select>
@@ -368,7 +368,7 @@ export default function UsersPage() {
             <div className="relative flex-1 sm:flex-none">
               <CalendarDays className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <select className="h-10 w-full sm:w-[150px] pe-9 ps-3 bg-transparent border rounded-md text-sm outline-none focus:ring-1 focus:ring-primary appearance-none cursor-pointer">
-                <option value="all">{t('users.registration_date', { defaultValue: 'تاريخ التسجيل' })}</option>
+                <option value="all">{t('users.registration_date')}</option>
               </select>
             </div>
           </div>
@@ -378,7 +378,7 @@ export default function UsersPage() {
           <div className="relative flex-1 w-full lg:w-auto">
             <Search className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             <Input
-              placeholder={t('users.search_placeholder', { defaultValue: 'البحث بالاسم أو البريد الإلكتروني...' })}
+              placeholder={t('users.search_placeholder')}
               className="pe-10 w-full bg-transparent border-0 focus-visible:ring-0 shadow-none h-10"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -396,20 +396,20 @@ export default function UsersPage() {
             ) : filteredUsers.length === 0 ? (
               <div className="text-center py-12">
                 <Users className="h-12 w-12 mx-auto mb-2 text-muted-foreground opacity-20" />
-                <p className="text-muted-foreground">{t('users.no_users', { defaultValue: 'لا يوجد مستخدمين' })}</p>
+                <p className="text-muted-foreground">{t('users.no_users')}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm text-start">
                   <thead className="text-muted-foreground border-b border-border/50 bg-muted/30">
                     <tr>
-                      <th className="py-4 px-4 font-medium text-start">{t('users.user', { defaultValue: 'المستخدم' })}</th>
-                      <th className="py-4 px-4 font-medium text-center">{t('users.role', { defaultValue: 'الصلاحية' })}</th>
-                      <th className="py-4 px-4 font-medium text-center">{t('users.status', { defaultValue: 'الحالة' })}</th>
-                      <th className="py-4 px-4 font-medium text-center">{t('users.registration_date', { defaultValue: 'تاريخ التسجيل' })}</th>
-                      <th className="py-4 px-4 font-medium text-center">{t('users.last_login', { defaultValue: 'آخر تسجيل دخول' })}</th>
-                      <th className="py-4 px-4 font-medium text-center">{t('users.total_purchases', { defaultValue: 'إجمالي المشتريات' })}</th>
-                      <th className="py-4 px-4 font-medium text-end">{t('users.actions', { defaultValue: 'الإجراءات' })}</th>
+                      <th className="py-4 px-4 font-medium text-start">{t('users.user')}</th>
+                      <th className="py-4 px-4 font-medium text-center">{t('users.role')}</th>
+                      <th className="py-4 px-4 font-medium text-center">{t('users.status')}</th>
+                      <th className="py-4 px-4 font-medium text-center">{t('users.registration_date')}</th>
+                      <th className="py-4 px-4 font-medium text-center">{t('users.last_login')}</th>
+                      <th className="py-4 px-4 font-medium text-center">{t('users.total_purchases')}</th>
+                      <th className="py-4 px-4 font-medium text-end">{t('users.actions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/50">
@@ -461,7 +461,7 @@ export default function UsersPage() {
                             </span>
                             <span className="text-[11px] text-muted-foreground">{t('users.total_purchases')}</span>
                             <span className="font-medium mt-1">{user.role === 'ADMIN' ? 0 : 2}</span>
-                            <span className="text-[11px] text-muted-foreground">{t('users.num_orders', { defaultValue: 'عدد الطلبات' })}</span>
+                            <span className="text-[11px] text-muted-foreground">{t('users.num_orders')}</span>
                           </div>
                         </td>
                         <td className="py-3 px-4">
@@ -502,13 +502,13 @@ export default function UsersPage() {
               </div>
               <div className="flex items-center gap-3 text-sm text-muted-foreground">
                 <div className="flex items-center gap-2">
-                  <span>{t('common.show', { defaultValue: 'لكل صفحة' })}</span>
+                  <span>{t('common.show')}</span>
                   <select className="h-8 px-2 bg-transparent border rounded text-xs outline-none focus:ring-1 focus:ring-primary">
                     <option value="10">10</option>
                   </select>
                 </div>
                 <span>
-                  {t('common.showing', { defaultValue: 'عرض' })} {(currentPage - 1) * itemsPerPage + 1} - {Math.min(currentPage * itemsPerPage, filteredUsers.length)} {t('common.of', { defaultValue: 'من' })} {filteredUsers.length} مستخدم
+                  {t('common.showing')} {(currentPage - 1) * itemsPerPage + 1} - {Math.min(currentPage * itemsPerPage, filteredUsers.length)} {t('common.of')} {filteredUsers.length} {t('users.user')}
                 </span>
               </div>
             </div>
@@ -520,11 +520,11 @@ export default function UsersPage() {
       <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t('users.add_user', { defaultValue: 'إضافة مستخدم' })}</DialogTitle>
+            <DialogTitle>{t('users.add_user')}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleAddUser} className="space-y-4 pt-4">
             <div className="space-y-2">
-              <Label htmlFor="add-name">{t('users.name', { defaultValue: 'الاسم' })}</Label>
+              <Label htmlFor="add-name">{t('users.name')}</Label>
               <Input
                 id="add-name"
                 value={addForm.name}
@@ -533,7 +533,7 @@ export default function UsersPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="add-email">{t('users.email', { defaultValue: 'البريد الإلكتروني' })}</Label>
+              <Label htmlFor="add-email">{t('users.email')}</Label>
               <Input
                 id="add-email"
                 type="email"
@@ -543,7 +543,7 @@ export default function UsersPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="add-password">{t('users.password', { defaultValue: 'كلمة المرور' })}</Label>
+              <Label htmlFor="add-password">{t('users.password')}</Label>
               <Input
                 id="add-password"
                 type="password"
@@ -554,24 +554,24 @@ export default function UsersPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="add-role">{t('users.role', { defaultValue: 'الصلاحية' })}</Label>
+              <Label htmlFor="add-role">{t('users.role')}</Label>
               <select 
                 id="add-role"
                 value={addForm.role}
                 onChange={(e) => setAddForm({ ...addForm, role: e.target.value })}
                 className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <option value="CUSTOMER">عميل (Customer)</option>
-                <option value="ADMIN">مدير (Admin)</option>
+                <option value="CUSTOMER">{t('users.customer')}</option>
+                <option value="ADMIN">{t('users.admin')}</option>
               </select>
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setAddDialogOpen(false)}>
-                {t('common.cancel', { defaultValue: 'إلغاء' })}
+                {t('common.cancel')}
               </Button>
               <Button type="submit" disabled={isAdding}>
                 {isAdding ? <Loader2 className="h-4 w-4 animate-spin ms-2" /> : null}
-                {t('common.save', { defaultValue: 'حفظ' })}
+                {t('common.save')}
               </Button>
             </DialogFooter>
           </form>
@@ -686,7 +686,7 @@ export default function UsersPage() {
       <Dialog open={walletDialogOpen} onOpenChange={setWalletDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>شحن محفظة المستخدم</DialogTitle>
+            <DialogTitle>{t('wallets.recharge_title')}</DialogTitle>
           </DialogHeader>
           {walletUser && (
             <form onSubmit={handleRecharge} className="space-y-6 pt-4">
@@ -701,33 +701,33 @@ export default function UsersPage() {
                   </div>
                 </div>
                 <div className="text-end">
-                  <p className="text-xs text-muted-foreground mb-0.5">الرصيد الحالي</p>
+                  <p className="text-xs text-muted-foreground mb-0.5">{t('wallets.current_balance')}</p>
                   <p className="font-bold text-lg">{formatCurrency(walletUser.wallet?.balance || 0)}</p>
                 </div>
               </div>
 
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="code">رمز كرت الرصيد</Label>
+                  <Label htmlFor="code">{t('wallets.recharge_code_label', { defaultValue: 'رمز كرت الرصيد' })}</Label>
                   <Input
                     id="code"
                     type="text"
-                    placeholder="مثال: BK-XXXX-XXXX-XXXX"
+                    placeholder={t('wallets.recharge_code_placeholder', { defaultValue: 'مثال: BK-XXXX-XXXX-XXXX' })}
                     value={rechargeCode}
                     onChange={(e) => setRechargeCode(e.target.value.toUpperCase())}
                     required
                   />
-                  <p className="text-xs text-muted-foreground mt-1">الرجاء إدخال الرمز المكون من 12 حرف ورقم مع البادئة BK بدقة.</p>
+                  <p className="text-xs text-muted-foreground mt-1">{t('wallets.recharge_code_description', { defaultValue: 'الرجاء إدخال الرمز المكون من 12 حرف ورقم مع البادئة BK بدقة.' })}</p>
                 </div>
               </div>
 
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setWalletDialogOpen(false)}>
-                  إلغاء
+                  {t('common.cancel')}
                 </Button>
                 <Button type="submit" className="bg-amber-500 hover:bg-amber-600 text-white" disabled={isRecharging}>
                   {isRecharging ? <Loader2 className="h-4 w-4 animate-spin ms-2" /> : null}
-                  إتمام الشحن
+                  {t('wallets.complete_charge', { defaultValue: 'إتمام الشحن' })}
                 </Button>
               </DialogFooter>
             </form>

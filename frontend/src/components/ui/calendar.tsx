@@ -58,9 +58,9 @@ function Calendar({
           "aria-selected:bg-accent aria-selected:text-accent-foreground",
         day_hidden: "invisible",
         ...classNames,
-      }}
+      } as any}
       formatters={{
-        formatWeekdayName: (day, options) => {
+        formatWeekdayName: (day: Date, options?: { locale?: any }) => {
           if (options?.locale?.code === 'ar' || options?.locale?.code === 'ar-SA' || options?.locale?.code?.startsWith('ar')) {
             const days = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
             return days[day.getDay()];
@@ -70,15 +70,9 @@ function Calendar({
         ...props.formatters,
       }}
       components={{
-        IconLeft: ({ ...props }) => {
-          // If language is Arabic, previous month arrow should point RIGHT
-          return <ChevronRight className="h-4 w-4" />
-        },
-        IconRight: ({ ...props }) => {
-          // If language is Arabic, next month arrow should point LEFT
-          return <ChevronLeft className="h-4 w-4" />
-        },
-      }}
+        IconLeft: () => <ChevronRight className="h-4 w-4" />,
+        IconRight: () => <ChevronLeft className="h-4 w-4" />,
+      } as any}
       {...props}
     />
   )

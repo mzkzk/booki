@@ -19,7 +19,7 @@ export function ThemeLangToggle() {
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" title={t('common.language')}>
             <Globe className="h-[1.2rem] w-[1.2rem]" />
-            <span className="sr-only">Toggle language</span>
+            <span className="sr-only">{t('common.toggle_language')}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -38,7 +38,7 @@ export function ThemeLangToggle() {
         ) : (
           <Sun className="h-[1.2rem] w-[1.2rem] transition-all" />
         )}
-        <span className="sr-only">Toggle theme</span>
+        <span className="sr-only">{t('common.toggle_theme')}</span>
       </Button>
     </div>
   );

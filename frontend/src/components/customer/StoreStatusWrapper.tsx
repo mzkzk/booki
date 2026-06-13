@@ -1,5 +1,6 @@
+import { useTranslation } from 'react-i18next';
 import { useSettings } from '@/context/SettingsContext';
-import { Store, Wrench, Loader2 } from 'lucide-react';
+import { Store, Wrench, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 
@@ -8,6 +9,7 @@ interface StoreStatusWrapperProps {
 }
 
 export function StoreStatusWrapper({ children }: StoreStatusWrapperProps) {
+  const { t } = useTranslation();
   const { settings, isLoading } = useSettings();
   const { user } = useAuth();
 
@@ -19,7 +21,6 @@ export function StoreStatusWrapper({ children }: StoreStatusWrapperProps) {
     );
   }
 
-  // If the user is an admin, they can always bypass the store closure/maintenance
   if (user?.role === 'ADMIN') {
     return <>{children}</>;
   }
@@ -31,12 +32,13 @@ export function StoreStatusWrapper({ children }: StoreStatusWrapperProps) {
           <div className="h-24 w-24 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
             <Wrench className="h-12 w-12 text-primary" />
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">المتجر تحت الصيانة</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('status.maintenance_title')}</h1>
           <p className="text-muted-foreground">
-            نحن نقوم ببعض التحديثات الهامة لتحسين تجربتك. سنعود للعمل في أقرب وقت ممكن. شكراً لتفهمكم!
+            {t('status.maintenance_desc')}
           </p>
           <Button variant="outline" onClick={() => window.location.reload()} className="mt-4">
-            تحديث الصفحة
+            <RefreshCw className="me-2 h-4 w-4" />
+            {t('status.refresh')}
           </Button>
         </div>
       </div>
@@ -50,9 +52,9 @@ export function StoreStatusWrapper({ children }: StoreStatusWrapperProps) {
           <div className="h-24 w-24 bg-destructive/10 rounded-full flex items-center justify-center mx-auto">
             <Store className="h-12 w-12 text-destructive" />
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">المتجر مغلق حالياً</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('status.closed_title')}</h1>
           <p className="text-muted-foreground">
-            نعتذر، المتجر لا يستقبل أي زوار في الوقت الحالي. يرجى المحاولة في وقت لاحق.
+            {t('status.closed_desc')}
           </p>
         </div>
       </div>

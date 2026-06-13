@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AdminLayout } from '@/components/admin/AdminLayout';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
@@ -214,12 +213,12 @@ export function BooksPage() {
         <div className="flex flex-col-reverse md:flex-row items-start md:items-center justify-between gap-4">
           <Button onClick={openCreateDialog} className="bg-blue-600 hover:bg-blue-700 w-full md:w-auto">
             <Plus className="me-2 h-4 w-4" />
-            {t('books.add_new_book', { defaultValue: 'إضافة كتاب جديد' })}
+            {t('books.add_new_book')}
           </Button>
           <div className="flex items-center gap-3 text-end md:text-start ms-auto">
             <div>
-              <h1 className="text-3xl font-extrabold tracking-tight mb-1">{t('books.manage_books', { defaultValue: 'إدارة الكتب' })}</h1>
-              <p className="text-muted-foreground text-sm">{t('books.manage_inventory_desc', { defaultValue: 'إدارة مخزون متجرك بسهولة' })}</p>
+              <h1 className="text-3xl font-extrabold tracking-tight mb-1">{t('books.manage_books')}</h1>
+              <p className="text-muted-foreground text-sm">{t('books.manage_inventory_desc')}</p>
             </div>
             <div className="h-12 w-12 rounded-lg bg-card border flex items-center justify-center">
               <BookOpen className="h-6 w-6 text-muted-foreground" />
@@ -234,11 +233,11 @@ export function BooksPage() {
               <div className="h-10 w-10 rounded-full bg-purple-500/10 flex items-center justify-center">
                 <Layers className="h-5 w-5 text-purple-500" />
               </div>
-              <CardTitle className="text-sm font-medium text-end">{t('books.total_books', { defaultValue: 'إجمالي الكتب' })}</CardTitle>
+              <CardTitle className="text-sm font-medium text-end">{t('books.total_books')}</CardTitle>
             </CardHeader>
             <CardContent className="text-end">
               <div className="text-3xl font-bold">{totalBooksCount}</div>
-              <p className="text-xs text-muted-foreground mt-1">{t('books.books_in_store', { defaultValue: 'كتاب في المتجر' })}</p>
+              <p className="text-xs text-muted-foreground mt-1">{t('books.books_in_store')}</p>
             </CardContent>
           </Card>
 
@@ -247,11 +246,11 @@ export function BooksPage() {
               <div className="h-10 w-10 rounded-full bg-blue-500/10 flex items-center justify-center">
                 <ImageUp className="h-5 w-5 text-blue-500" />
               </div>
-              <CardTitle className="text-sm font-medium text-end">{t('books.total_inventory', { defaultValue: 'إجمالي المخزون' })}</CardTitle>
+              <CardTitle className="text-sm font-medium text-end">{t('books.total_inventory')}</CardTitle>
             </CardHeader>
             <CardContent className="text-end">
               <div className="text-3xl font-bold">{totalInventoryCount}</div>
-              <p className="text-xs text-muted-foreground mt-1">{t('books.copies_available', { defaultValue: 'نسخة متاحة' })}</p>
+              <p className="text-xs text-muted-foreground mt-1">{t('books.copies_available')}</p>
             </CardContent>
           </Card>
 
@@ -260,11 +259,11 @@ export function BooksPage() {
               <div className="h-10 w-10 rounded-full bg-amber-500/10 flex items-center justify-center">
                 <AlertTriangle className="h-5 w-5 text-amber-500" />
               </div>
-              <CardTitle className="text-sm font-medium text-amber-500 text-end">{t('books.out_of_stock', { defaultValue: 'نفد المخزون' })}</CardTitle>
+              <CardTitle className="text-sm font-medium text-amber-500 text-end">{t('books.out_of_stock')}</CardTitle>
             </CardHeader>
             <CardContent className="text-end">
               <div className="text-3xl font-bold text-amber-500">{outOfStockCount}</div>
-              <p className="text-xs text-muted-foreground mt-1">{t('books.unavailable_book', { defaultValue: 'كتاب غير متوفر' })}</p>
+              <p className="text-xs text-muted-foreground mt-1">{t('books.unavailable_book')}</p>
             </CardContent>
           </Card>
 
@@ -273,11 +272,11 @@ export function BooksPage() {
               <div className="h-10 w-10 rounded-full bg-emerald-500/10 flex items-center justify-center">
                 <TrendingUp className="h-5 w-5 text-emerald-500" />
               </div>
-              <CardTitle className="text-sm font-medium text-emerald-500 text-end">{t('books.total_value', { defaultValue: 'إجمالي القيمة' })}</CardTitle>
+              <CardTitle className="text-sm font-medium text-emerald-500 text-end">{t('books.total_value')}</CardTitle>
             </CardHeader>
             <CardContent className="text-end">
               <div className="text-3xl font-bold text-emerald-500">{formatCurrency(totalInventoryValue)}</div>
-              <p className="text-xs text-muted-foreground mt-1">{t('books.total_inventory_value', { defaultValue: 'القيمة الإجمالية للمخزون' })}</p>
+              <p className="text-xs text-muted-foreground mt-1">{t('books.total_inventory_value')}</p>
             </CardContent>
           </Card>
         </div>
@@ -288,7 +287,7 @@ export function BooksPage() {
             <div className="relative">
               <Search className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder={t('books.search_placeholder', { defaultValue: 'ابحث عن كتاب...' })}
+                placeholder={t('books.search_placeholder')}
                 className="pe-10 bg-transparent border-0 focus-visible:ring-0 shadow-none h-10"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -298,23 +297,23 @@ export function BooksPage() {
           <div className="hidden lg:block w-[1px] bg-border my-2"></div>
           <div className="flex gap-2 flex-wrap lg:flex-nowrap">
             <select className="h-10 px-3 py-2 bg-transparent border rounded-md text-sm outline-none focus:ring-1 focus:ring-primary min-w-[140px]">
-              <option value="">{t('books.all_authors', { defaultValue: 'جميع المؤلفين' })}</option>
+              <option value="">{t('books.all_authors')}</option>
               {Array.from(new Set(books.map(b => b.author))).map(author => (
                 <option key={author} value={author}>{author}</option>
               ))}
             </select>
             <select className="h-10 px-3 py-2 bg-transparent border rounded-md text-sm outline-none focus:ring-1 focus:ring-primary min-w-[120px]">
-              <option value="">{t('books.category_filter', { defaultValue: 'التصنيف' })}</option>
-              <option value="novel">{t('books.novel', { defaultValue: 'رواية' })}</option>
-              <option value="romance">{t('books.romance', { defaultValue: 'رومانسية' })}</option>
+              <option value="">{t('books.category_filter')}</option>
+              <option value="novel">{t('books.novel')}</option>
+              <option value="romance">{t('books.romance')}</option>
             </select>
             <Button variant="outline" className="h-10 px-4 gap-2 border-dashed">
               <Filter className="h-4 w-4" />
-              {t('books.filter_btn', { defaultValue: 'تصفية' })}
+              {t('books.filter_btn')}
             </Button>
             <select className="h-10 px-3 py-2 bg-muted/50 border rounded-md text-sm outline-none focus:ring-1 focus:ring-primary font-medium min-w-[130px]">
-              <option value="newest">{t('books.sort_newest', { defaultValue: 'ترتيب: الأحدث' })}</option>
-              <option value="oldest">{t('books.sort_oldest', { defaultValue: 'ترتيب: الأقدم' })}</option>
+              <option value="newest">{t('books.sort_newest')}</option>
+              <option value="oldest">{t('books.sort_oldest')}</option>
             </select>
           </div>
         </div>
@@ -336,12 +335,12 @@ export function BooksPage() {
                 <table className="w-full text-sm text-start">
                   <thead className="text-muted-foreground border-b border-border/50 bg-muted/30">
                     <tr>
-                      <th className="py-4 px-4 font-medium text-start">{t('books.book_col', { defaultValue: 'الكتاب' })}</th>
-                      <th className="py-4 px-4 font-medium text-start">{t('books.author', { defaultValue: 'المؤلف' })}</th>
-                      <th className="py-4 px-4 font-medium text-center">{t('books.category_col', { defaultValue: 'الصنف' })}</th>
-                      <th className="py-4 px-4 font-medium text-center">{t('books.stock', { defaultValue: 'المخزون' })}</th>
+                      <th className="py-4 px-4 font-medium text-start">{t('books.book_col')}</th>
+                      <th className="py-4 px-4 font-medium text-start">{t('books.author')}</th>
+                      <th className="py-4 px-4 font-medium text-center">{t('books.category_col')}</th>
+                      <th className="py-4 px-4 font-medium text-center">{t('books.stock')}</th>
                       <th className="py-4 px-4 font-medium text-center">ISBN</th>
-                      <th className="py-4 px-4 font-medium text-end">{t('books.actions', { defaultValue: 'الإجراءات' })}</th>
+                      <th className="py-4 px-4 font-medium text-end">{t('books.actions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/50">
@@ -364,7 +363,7 @@ export function BooksPage() {
                         <td className="py-3 px-4 text-muted-foreground">{book.author}</td>
                         <td className="py-3 px-4 text-center">
                           <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${getCategoryColor(book.category || '')}`}>
-                            {book.category || t('books.uncategorized', { defaultValue: 'غير مصنف' })}
+                            {book.category || t('books.uncategorized')}
                           </span>
                         </td>
                         <td className="py-3 px-4 text-center">
@@ -435,12 +434,12 @@ export function BooksPage() {
                 </Button>
               </div>
               <div className="text-sm text-muted-foreground">
-                {t('books.showing', { defaultValue: 'عرض' })} {(currentPage - 1) * itemsPerPage + 1} - {Math.min(currentPage * itemsPerPage, filteredBooks.length)} {t('books.of', { defaultValue: 'من' })} {filteredBooks.length} {t('books.books', { defaultValue: 'كتب' })}
+                {t('books.showing')} {(currentPage - 1) * itemsPerPage + 1} - {Math.min(currentPage * itemsPerPage, filteredBooks.length)} {t('books.of')} {filteredBooks.length} {t('books.books')}
               </div>
               <div className="flex items-center gap-2">
                 <select className="h-8 px-2 bg-transparent border rounded text-xs outline-none focus:ring-1 focus:ring-primary">
-                  <option value="10">10 {t('books.per_page', { defaultValue: 'لكل صفحة' })}</option>
-                  <option value="20">20 {t('books.per_page', { defaultValue: 'لكل صفحة' })}</option>
+                  <option value="10">10 {t('books.per_page')}</option>
+                  <option value="20">20 {t('books.per_page')}</option>
                 </select>
               </div>
             </div>
