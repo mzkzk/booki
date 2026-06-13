@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Input } from '@/components/ui/input';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,15 +12,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { BookOpen, LogOut, Wallet, ShoppingBag } from 'lucide-react';
+import { BookOpen, LogOut, Wallet, ShoppingBag, Search } from 'lucide-react';
 import { ThemeLangToggle } from '@/components/ui/ThemeLangToggle';
-
 
 interface NavbarProps {
   children?: React.ReactNode;
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
+  searchPlaceholder?: string;
 }
 
-export function Navbar({ children }: NavbarProps) {
+export function Navbar({ children, searchValue, onSearchChange, searchPlaceholder }: NavbarProps) {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -30,26 +33,38 @@ export function Navbar({ children }: NavbarProps) {
   };
 
   return (
-    <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-        <Link to="/shop" className="flex items-center gap-2 font-bold text-xl">
+    <header className="border-b border-border/50 bg-background/80 backdrop-blur-xl sticky top-0 z-50">
+      <div className="container mx-auto px-4 h-16 flex items-center justify-between gap-4">
+        <Link to="/shop" className="flex items-center gap-2 font-bold text-xl shrink-0">
           <BookOpen className="h-6 w-6 text-primary" />
           {t('common.app_name')}
         </Link>
 
-        <div className="flex items-center gap-4">
+        {onSearchChange && (
+          <div className="relative flex-1 max-w-md hidden md:block">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder={searchPlaceholder || t('shop.search')}
+              className="pl-10 bg-secondary/50 border-border/50"
+              value={searchValue || ''}
+              onChange={(e) => onSearchChange(e.target.value)}
+            />
+          </div>
+        )}
+
+        <div className="flex items-center gap-2">
           {children}
 
           <Link to="/wallet">
-            <Button variant="ghost" size="sm" className="hidden sm:flex">
-              <Wallet className="h-4 w-4 mr-2" />
+            <Button variant="ghost" size="sm" className="hidden sm:flex gap-2">
+              <Wallet className="h-4 w-4" />
               {t('nav.wallet')}
             </Button>
           </Link>
 
           <Link to="/orders">
-            <Button variant="ghost" size="sm" className="hidden sm:flex">
-              <ShoppingBag className="h-4 w-4 mr-2" />
+            <Button variant="ghost" size="sm" className="hidden sm:flex gap-2">
+              <ShoppingBag className="h-4 w-4" />
               {t('nav.orders')}
             </Button>
           </Link>
@@ -58,9 +73,9 @@ export function Navbar({ children }: NavbarProps) {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-primary text-primary-foreground text-sm">
+              <Button variant="ghost" className="relative h-9 w-9 rounded-full">
+                <Avatar className="h-9 w-9">
+                  <AvatarFallback className="bg-primary text-primary-foreground text-sm font-semibold">
                     {user?.name?.charAt(0).toUpperCase() || 'U'}
                   </AvatarFallback>
                 </Avatar>

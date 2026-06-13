@@ -82,3 +82,19 @@ export async function deleteBook(
     next(error);
   }
 }
+
+export async function getShopStats(
+  _req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const [totalBooks, totalUsers] = await Promise.all([
+      prisma.book.count(),
+      prisma.wallet.count(),
+    ]);
+    res.json({ totalBooks, totalUsers });
+  } catch (error) {
+    next(error);
+  }
+}

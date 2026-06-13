@@ -5,6 +5,7 @@ import path from 'path';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env';
 import { errorHandler } from './middleware/errorHandler';
+import { transporter } from './utils/mail';
 
 // Routes
 import authRoutes from './routes/auth.routes';
@@ -60,9 +61,18 @@ app.use((_req, res) => {
 
 const PORT = env.PORT;
 
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(`📍 Environment: ${env.NODE_ENV}`);
+
+  // Verify SMTP connection
+  try {
+    await transporter.verify();
+    console.log('[MAIL] SMTP connection verified successfully');
+  } catch (err) {
+    console.error('[MAIL] SMTP connection failed:', err);
+    console.error('[MAIL] Check your SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS in .env');
+  }
 });
 
 export default app;

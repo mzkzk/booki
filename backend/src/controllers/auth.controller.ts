@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import bcrypt from 'bcrypt';
+import crypto from 'crypto';
 import { prisma } from '../config/database';
 import {
   generateAccessToken,
@@ -9,6 +10,7 @@ import {
   verifyRefreshToken,
 } from '../utils/jwt';
 import { AuthenticatedRequest } from '../middleware/auth';
+import { sendMail, buildResetPasswordEmail } from '../utils/mail';
 
 export async function register(
   req: Request,
@@ -214,6 +216,99 @@ export async function me(
 
     res.json({ user });
   } catch (error) {
+    next(error);
+  }
+}
+
+export async function forgotPassword(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { email } = req.body;
+    console.log('[AUTH] Forgot password request for:', email);
+
+    const user = await prisma.user.findUnique({ where: { email } });
+
+    // Always return success to prevent email enumeration
+    if (!user) {
+      console.log('[AUTH] No user found for email:', email);
+      res.json({ message: 'If an account exists, a reset email has been sent.' });
+      return;
+    }
+
+    // Generate 6-digit code
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const hashedCode = crypto.createHash('sha256').update(code).digest('hex');
+    const expires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+
+    console.log('[AUTH] Generated reset code:', code, '| Hashed:', hashedCode.slice(0, 10) + '...');
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordResetCode: hashedCode,
+        passwordResetExpires: expires,
+      },
+    });
+
+    console.log('[AUTH] Reset code stored in DB. Sending email to:', user.email);
+
+    const { subject, html } = buildResetPasswordEmail(code);
+
+    await sendMail({ to: user.email, subject, html });
+
+    console.log('[AUTH] Reset email sent successfully to:', user.email);
+    res.json({ message: 'If an account exists, a reset email has been sent.' });
+  } catch (error) {
+    console.error('[AUTH] Forgot password error:', error);
+    next(error);
+  }
+}
+
+export async function resetPassword(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { code, password } = req.body;
+    console.log('[AUTH] Reset password attempt with code:', code);
+
+    const hashedCode = crypto.createHash('sha256').update(code).digest('hex');
+    console.log('[AUTH] Hashed code for lookup:', hashedCode.slice(0, 10) + '...');
+
+    const user = await prisma.user.findFirst({
+      where: {
+        passwordResetCode: hashedCode,
+        passwordResetExpires: { gt: new Date() },
+      },
+    });
+
+    if (!user) {
+      console.log('[AUTH] No matching user found for code:', code);
+      res.status(400).json({ error: 'Invalid or expired reset code' });
+      return;
+    }
+
+    console.log('[AUTH] Code verified for user:', user.email, '| Resetting password...');
+
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        password: hashedPassword,
+        passwordResetCode: null,
+        passwordResetExpires: null,
+      },
+    });
+
+    console.log('[AUTH] Password reset successful for:', user.email);
+    res.json({ message: 'Password reset successful' });
+  } catch (error) {
+    console.error('[AUTH] Reset password error:', error);
     next(error);
   }
 }

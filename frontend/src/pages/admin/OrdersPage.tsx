@@ -22,14 +22,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+
 import {
   Dialog,
   DialogContent,
@@ -37,11 +30,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
-import { RefreshCcw, Loader2, ShoppingCart, Package, Eye, Edit, User } from 'lucide-react';
+import { RefreshCcw, Loader2, ShoppingCart, Package, Eye, User, Download } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useToast } from '@/hooks/useToast';
 import type { Order } from '@/types';
 import api from '@/lib/api';
+import * as XLSX from 'xlsx';
 
 export function OrdersAdminPage() {
   const { t } = useTranslation();
@@ -133,6 +127,24 @@ export function OrdersAdminPage() {
     }
   };
 
+  const exportToXLSX = () => {
+    const data = orders.map((order) => ({
+      [t('orders.order_id')]: order.id.slice(0, 8).toUpperCase(),
+      [t('orders.customer')]: order.user?.name || '',
+      [t('auth.email')]: order.user?.email || '',
+      [t('orders.items')]: order.items.map((item) => `${item.quantity}x ${item.book.title}`).join(', '),
+      [t('orders.total')]: order.total / 100,
+      [t('orders.status')]: t(`orders.status_${order.status.toLowerCase()}`),
+      [t('orders.date')]: formatDate(order.createdAt),
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Orders');
+    XLSX.writeFile(wb, `orders-${new Date().toISOString().split('T')[0]}.xlsx`);
+    toast({ title: t('toast.success'), description: t('toast.export_success'), variant: 'success' });
+  };
+
   return (
     <AdminLayout>
       <div className="space-y-6">
@@ -141,10 +153,16 @@ export function OrdersAdminPage() {
             <h1 className="text-4xl md:text-[42px] font-extrabold tracking-tight mb-2">{t('orders.title')}</h1>
             <p className="text-muted-foreground">{t('orders.description')}</p>
           </div>
-          <Button variant="outline" onClick={fetchOrders}>
-            <RefreshCcw className="mr-2 h-4 w-4" />
-            {t('common.refresh')}
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={exportToXLSX}>
+              <Download className="mr-2 h-4 w-4" />
+              {t('common.export')}
+            </Button>
+            <Button variant="outline" onClick={fetchOrders}>
+              <RefreshCcw className="mr-2 h-4 w-4" />
+              {t('common.refresh')}
+            </Button>
+          </div>
         </div>
 
         <Card>
@@ -211,36 +229,7 @@ export function OrdersAdminPage() {
                               <Eye className="h-4 w-4" />
                             </Button>
 
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="outline" size="icon">
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="w-48">
-                                <DropdownMenuLabel>{t('orders.change_status')}</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => handleUpdateStatus(order.id, 'PENDING')}>
-                                  {t('orders.status_pending')}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleUpdateStatus(order.id, 'PURCHASED')}>
-                                  {t('orders.status_purchased')}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleUpdateStatus(order.id, 'SHIPPED')}>
-                                  {t('orders.status_shipped')}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleUpdateStatus(order.id, 'COMPLETED')}>
-                                  {t('orders.status_completed')}
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => handleUpdateStatus(order.id, 'CANCELLED')} className="text-destructive font-medium">
-                                  {t('orders.status_cancelled')}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => confirmRefund(order)} className="text-destructive font-medium">
-                                  {t('orders.refund')}
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+
                           </div>
                         </TableCell>
                       </TableRow>
