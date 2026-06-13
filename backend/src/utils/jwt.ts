@@ -10,13 +10,13 @@ export interface TokenPayload {
 
 export const generateAccessToken = (payload: TokenPayload): string => {
   return jwt.sign(payload, env.JWT_ACCESS_SECRET, {
-    expiresIn: env.ACCESS_TOKEN_EXPIRY,
+    expiresIn: env.ACCESS_TOKEN_EXPIRY as any,
   });
 };
 
 export const generateRefreshToken = (payload: TokenPayload): string => {
   return jwt.sign(payload, env.JWT_REFRESH_SECRET, {
-    expiresIn: env.REFRESH_TOKEN_EXPIRY,
+    expiresIn: env.REFRESH_TOKEN_EXPIRY as any,
   });
 };
 

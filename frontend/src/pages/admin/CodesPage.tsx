@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AdminLayout } from '@/components/admin/AdminLayout';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
@@ -13,22 +13,19 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { Gift, Plus, Copy, Check, Loader2 } from 'lucide-react';
+import { Gift, Plus, Copy, Check, Loader2, Download, RefreshCcw, FilterX, CalendarDays, Tag, MapPin, Search, CheckCircle2, Clock, XCircle, MoreVertical, Edit, Files } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useToast } from '@/hooks/useToast';
 import type { RedeemCode } from '@/types';
 import api from '@/lib/api';
+import { LineChart, Line, ResponsiveContainer } from 'recharts';
+import * as XLSX from 'xlsx';
 
 export function CodesPage() {
+  const { t } = useTranslation();
   const [codes, setCodes] = useState<RedeemCode[]>([]);
+  const [filteredCodes, setFilteredCodes] = useState<RedeemCode[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [count, setCount] = useState(1);
@@ -37,21 +34,47 @@ export function CodesPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedCodes, setGeneratedCodes] = useState<string[]>([]);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [periodFilter, setPeriodFilter] = useState('all');
   const { toast } = useToast();
 
-  useEffect(() => {
-    fetchCodes();
-  }, []);
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
-  const fetchCodes = async () => {
+  useEffect(() => {
+    fetchCodes({ status: statusFilter, period: periodFilter, search: searchQuery });
+  }, [statusFilter, periodFilter]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchCodes({ status: statusFilter, period: periodFilter, search: searchQuery });
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const fetchCodes = async (filters?: { status?: string; period?: string; search?: string }) => {
+    setIsLoading(true);
     try {
-      const { data } = await api.get('/redeem/codes');
+      const params = new URLSearchParams();
+      if (filters?.status && filters.status !== 'all') params.set('status', filters.status);
+      if (filters?.period && filters.period !== 'all') params.set('period', filters.period);
+      if (filters?.search) params.set('search', filters.search);
+
+      const { data } = await api.get(`/redeem/codes/filter?${params.toString()}`);
       setCodes(data);
+      setFilteredCodes(data);
     } catch (error) {
-      toast({ title: 'Error', description: 'Failed to load codes', variant: 'destructive' });
+      toast({ title: t('toast.error'), description: t('toast.failed_load_codes'), variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const clearFilters = () => {
+    setStatusFilter('all');
+    setPeriodFilter('all');
+    setSearchQuery('');
   };
 
   const handleGenerate = async (e: React.FormEvent) => {
@@ -68,12 +91,12 @@ export function CodesPage() {
 
       const { data } = await api.post('/redeem/codes', payload);
       setGeneratedCodes(data.codes);
-      toast({ title: 'Success', description: `Generated ${data.count} redeem codes` });
+      toast({ title: t('toast.success'), description: t('toast.generated_codes', { count: data.count }), variant: 'success' });
       fetchCodes();
     } catch (error: any) {
       toast({
-        title: 'Error',
-        description: error.response?.data?.error || 'Failed to generate codes',
+        title: t('toast.error'),
+        description: error.response?.data?.error || t('toast.failed_load_codes'),
         variant: 'destructive',
       });
     } finally {
@@ -84,96 +107,372 @@ export function CodesPage() {
   const copyToClipboard = (code: string) => {
     navigator.clipboard.writeText(code);
     setCopiedCode(code);
-    toast({ title: 'Copied!', description: 'Code copied to clipboard' });
+    toast({ title: t('toast.copied'), description: t('toast.copied_clipboard'), variant: 'success' });
     setTimeout(() => setCopiedCode(null), 2000);
+  };
+
+  const handleExportCodes = () => {
+    const exportData = filteredCodes.map(code => ({
+      'الكود': code.code,
+      'القيمة (د.ل)': code.amount / 100,
+      'الحالة': code.isUsed ? 'مستخدم' : (code.expiresAt && new Date(code.expiresAt) < new Date() ? 'منتهي' : 'نشط'),
+      'تاريخ الإنشاء': formatDate(code.createdAt),
+      'تاريخ الاستخدام': code.usedAt ? formatDate(code.usedAt) : '-',
+      'استخدم بواسطة': (code as any).transactions?.[0]?.wallet?.user?.name || '-',
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(exportData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'أكواد الشحن');
+    XLSX.writeFile(wb, 'charging_codes_export.xlsx');
+    toast({ title: t('toast.success'), description: 'تم تصدير الأكواد بنجاح', variant: 'success' });
+  };
+
+  // Metrics Calculations
+  const activeCodes = codes.filter(c => !c.isUsed && (!c.expiresAt || new Date(c.expiresAt) >= new Date()));
+  const usedCodes = codes.filter(c => c.isUsed);
+  const expiredCodes = codes.filter(c => !c.isUsed && c.expiresAt && new Date(c.expiresAt) < new Date());
+  
+  const activePercentage = codes.length > 0 ? Math.round((activeCodes.length / codes.length) * 100) : 0;
+  const usedPercentage = codes.length > 0 ? Math.round((usedCodes.length / codes.length) * 100) : 0;
+  const expiredPercentage = codes.length > 0 ? Math.round((expiredCodes.length / codes.length) * 100) : 0;
+
+  // Pagination Logic
+  const totalPages = Math.ceil(filteredCodes.length / itemsPerPage);
+  const paginatedCodes = filteredCodes.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  // Sparkline Mock Data
+  const totalSparkline = [{v: 50},{v: 60},{v: 75},{v: 80},{v: 95},{v: 110},{v: 125},{v: 130},{v: 140},{v: 150}];
+  const activeSparkline = [{v: 40},{v: 55},{v: 65},{v: 70},{v: 80},{v: 85},{v: 95},{v: 90},{v: 92},{v: 92}];
+  const usedSparkline = [{v: 10},{v: 5},{v: 15},{v: 12},{v: 20},{v: 18},{v: 25},{v: 30},{v: 35},{v: 38}];
+  const expiredSparkline = [{v: 0},{v: 2},{v: 1},{v: 4},{v: 6},{v: 5},{v: 10},{v: 15},{v: 18},{v: 20}];
+
+  const getStatusBadge = (code: RedeemCode) => {
+    if (code.isUsed) {
+      return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20"><div className="h-1.5 w-1.5 rounded-full bg-amber-500"></div>{t('codes.used')}</span>;
+    } else if (code.expiresAt && new Date(code.expiresAt) < new Date()) {
+      return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-500/10 text-red-500 border border-red-500/20"><div className="h-1.5 w-1.5 rounded-full bg-red-500"></div>{t('codes.expired')}</span>;
+    } else {
+      return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"><div className="h-1.5 w-1.5 rounded-full bg-emerald-500"></div>{t('codes.active')}</span>;
+    }
   };
 
   return (
     <AdminLayout>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight">Redeem Codes</h2>
-            <p className="text-muted-foreground">Generate and manage redeem codes</p>
+        
+        {/* Header Section */}
+        <div className="flex flex-col-reverse md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="flex flex-wrap gap-2 w-full md:w-auto">
+            <Button className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto" onClick={() => { setDialogOpen(true); setGeneratedCodes([]); }}>
+              <Plus className="me-2 h-4 w-4" />
+              {t('codes.generate', { defaultValue: 'إنشاء كود شحن جديد' })}
+            </Button>
+            <Button variant="outline" className="flex-1 sm:flex-none border-dashed hover:bg-muted/50 text-foreground border-border" onClick={handleExportCodes}>
+              <Download className="me-2 h-4 w-4" />
+              {t('common.export', { defaultValue: 'تصدير' })}
+            </Button>
+            <Button variant="outline" onClick={() => fetchCodes()} className="flex-1 sm:flex-none hover:bg-muted/50 text-foreground border-border">
+              <RefreshCcw className="me-2 h-4 w-4" />
+              {t('common.refresh', { defaultValue: 'تحديث' })}
+            </Button>
           </div>
-          <Button onClick={() => { setDialogOpen(true); setGeneratedCodes([]); }}>
-            <Plus className="mr-2 h-4 w-4" />
-            Generate Codes
-          </Button>
+          <div className="flex flex-col items-end w-full md:w-auto">
+            <div className="flex items-center gap-3">
+              <h1 className="text-3xl font-extrabold tracking-tight">{t('codes.title', { defaultValue: 'أكواد الشحن' })}</h1>
+              <div className="h-10 w-10 rounded-lg bg-card border flex items-center justify-center">
+                <Gift className="h-5 w-5 text-muted-foreground" />
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1.5">
+              <span>{t('codes.description', { defaultValue: 'إدارة أكواد شحن المحافظ' })}</span>
+            </p>
+          </div>
         </div>
 
-        <Card>
+        {/* Metric Cards */}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <Card className="border border-border/50 bg-card/50 shadow-sm relative overflow-hidden group">
+            <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2 z-10 relative">
+              <div className="h-10 w-10 rounded-full bg-blue-500/10 flex items-center justify-center">
+                <Gift className="h-5 w-5 text-blue-500" />
+              </div>
+              <div className="text-end">
+                <CardTitle className="text-sm font-medium text-blue-500">{t('codes.total_codes', { defaultValue: 'إجمالي الأكواد' })}</CardTitle>
+                <div className="text-2xl font-bold mt-1">{codes.length}</div>
+              </div>
+            </CardHeader>
+            <CardContent className="pb-4 z-10 relative">
+              <p className="text-xs text-muted-foreground text-end">{t('codes.all_codes', { defaultValue: 'كل الأكواد' })}</p>
+            </CardContent>
+            <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={totalSparkline}>
+                  <Line type="monotone" dataKey="v" stroke="#3b82f6" strokeWidth={2} dot={false} isAnimationActive={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+
+          <Card className="border border-border/50 bg-card/50 shadow-sm relative overflow-hidden group">
+            <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2 z-10 relative">
+              <div className="h-10 w-10 rounded-full bg-emerald-500/10 flex items-center justify-center">
+                <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+              </div>
+              <div className="text-end">
+                <CardTitle className="text-sm font-medium text-emerald-500">{t('codes.active_codes', { defaultValue: 'أكواد نشطة' })}</CardTitle>
+                <div className="text-2xl font-bold mt-1">{activeCodes.length}</div>
+              </div>
+            </CardHeader>
+            <CardContent className="pb-4 z-10 relative">
+              <p className="text-xs text-muted-foreground text-end">{activePercentage}% {t('codes.of_total', { defaultValue: 'من إجمالي الأكواد' })}</p>
+            </CardContent>
+            <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={activeSparkline}>
+                  <Line type="monotone" dataKey="v" stroke="#10b981" strokeWidth={2} dot={false} isAnimationActive={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+
+          <Card className="border border-border/50 bg-card/50 shadow-sm relative overflow-hidden group">
+            <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2 z-10 relative">
+              <div className="h-10 w-10 rounded-full bg-amber-500/10 flex items-center justify-center">
+                <Clock className="h-5 w-5 text-amber-500" />
+              </div>
+              <div className="text-end">
+                <CardTitle className="text-sm font-medium text-amber-500">{t('codes.used_codes', { defaultValue: 'أكواد مستخدمة' })}</CardTitle>
+                <div className="text-2xl font-bold mt-1">{usedCodes.length}</div>
+              </div>
+            </CardHeader>
+            <CardContent className="pb-4 z-10 relative">
+              <p className="text-xs text-muted-foreground text-end">{usedPercentage}% {t('codes.of_total', { defaultValue: 'من إجمالي الأكواد' })}</p>
+            </CardContent>
+            <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={usedSparkline}>
+                  <Line type="monotone" dataKey="v" stroke="#f59e0b" strokeWidth={2} dot={false} isAnimationActive={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+
+          <Card className="border border-border/50 bg-card/50 shadow-sm relative overflow-hidden group">
+            <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2 z-10 relative">
+              <div className="h-10 w-10 rounded-full bg-red-500/10 flex items-center justify-center">
+                <XCircle className="h-5 w-5 text-red-500" />
+              </div>
+              <div className="text-end">
+                <CardTitle className="text-sm font-medium text-red-500">{t('codes.expired_codes', { defaultValue: 'أكواد منتهية' })}</CardTitle>
+                <div className="text-2xl font-bold mt-1 text-red-500">{expiredCodes.length}</div>
+              </div>
+            </CardHeader>
+            <CardContent className="pb-4 z-10 relative">
+              <p className="text-xs text-muted-foreground text-end">{expiredPercentage}% {t('codes.of_total', { defaultValue: 'من إجمالي الأكواد' })}</p>
+            </CardContent>
+            <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={expiredSparkline}>
+                  <Line type="monotone" dataKey="v" stroke="#ef4444" strokeWidth={2} dot={false} isAnimationActive={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+        </div>
+
+        {/* Filter Bar */}
+        <div className="flex flex-col lg:flex-row gap-3 bg-card/50 p-2 rounded-lg border shadow-sm items-center">
+          <Button variant="outline" className="hidden lg:flex px-4 gap-2 border-dashed bg-transparent w-full lg:w-auto shrink-0 text-foreground border-border hover:bg-muted/50" onClick={clearFilters}>
+            <FilterX className="h-4 w-4" />
+            {t('codes.clear_filters', { defaultValue: 'مسح الفلاتر' })}
+          </Button>
+          
+          <div className="w-[1px] bg-border h-8 hidden lg:block mx-1"></div>
+          
+          <div className="flex gap-2 flex-wrap sm:flex-nowrap w-full lg:w-auto">
+            <div className="relative flex-1 sm:flex-none">
+              <MapPin className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <select className="h-10 w-full sm:w-[150px] pe-9 ps-3 bg-background border rounded-md text-sm text-foreground outline-none focus:ring-1 focus:ring-primary appearance-none cursor-pointer">
+                <option value="all">{t('codes.all_governorates', { defaultValue: 'كل المحافظات' })}</option>
+              </select>
+            </div>
+
+            <div className="relative flex-1 sm:flex-none">
+              <Tag className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <select
+                className="h-10 w-full sm:w-[130px] pe-9 ps-3 bg-background border rounded-md text-sm text-foreground outline-none focus:ring-1 focus:ring-primary appearance-none cursor-pointer"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option value="all">{t('codes.all_statuses', { defaultValue: 'كل الحالات' })}</option>
+                <option value="active">{t('codes.active')}</option>
+                <option value="used">{t('codes.used')}</option>
+                <option value="expired">{t('codes.expired')}</option>
+              </select>
+            </div>
+
+            <div className="relative flex-1 sm:flex-none">
+              <CalendarDays className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <select
+                className="h-10 w-full sm:w-[130px] pe-9 ps-3 bg-background border rounded-md text-sm text-foreground outline-none focus:ring-1 focus:ring-primary appearance-none cursor-pointer"
+                value={periodFilter}
+                onChange={(e) => setPeriodFilter(e.target.value)}
+              >
+                <option value="all">{t('codes.all_periods', { defaultValue: 'كل الفترات' })}</option>
+                <option value="today">{t('common.today', { defaultValue: 'اليوم' })}</option>
+                <option value="week">{t('common.this_week', { defaultValue: 'هذا الأسبوع' })}</option>
+                <option value="month">{t('common.this_month', { defaultValue: 'هذا الشهر' })}</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="w-[1px] bg-border h-8 hidden lg:block mx-1"></div>
+
+          <div className="relative flex-1 w-full lg:w-auto">
+            <Search className="absolute end-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <Input
+              placeholder={t('codes.search_placeholder', { defaultValue: 'يبحث عن كود شحن...' })}
+              className="pe-10 w-full bg-transparent border-0 focus-visible:ring-0 shadow-none h-10"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {/* Data Table */}
+        <Card className="bg-card/50 shadow-sm border-x-0 sm:border-x">
           <CardContent className="p-0">
             {isLoading ? (
               <div className="flex justify-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
-            ) : codes.length === 0 ? (
+            ) : filteredCodes.length === 0 ? (
               <div className="text-center py-12">
                 <Gift className="h-12 w-12 mx-auto mb-2 text-muted-foreground opacity-20" />
-                <p className="text-muted-foreground">No redeem codes yet</p>
+                <p className="text-muted-foreground">{t('codes.no_codes')}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Code</TableHead>
-                      <TableHead className="text-right">Amount</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Used By</TableHead>
-                      <TableHead>Used At</TableHead>
-                      <TableHead>Created</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {codes.map((code) => (
-                      <TableRow key={code.id}>
-                        <TableCell className="font-mono text-sm font-medium">
-                          {code.code}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {formatCurrency(code.amount)}
-                        </TableCell>
-                        <TableCell>
-                          {code.isUsed ? (
-                            <Badge variant="secondary">Used</Badge>
-                          ) : code.expiresAt && new Date(code.expiresAt) < new Date() ? (
-                            <Badge variant="destructive">Expired</Badge>
-                          ) : (
-                            <Badge variant="success">Active</Badge>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {code.transactions?.[0]?.wallet?.user?.name || '-'}
-                        </TableCell>
-                        <TableCell className="text-sm whitespace-nowrap">
-                          {code.usedAt ? formatDate(code.usedAt) : '-'}
-                        </TableCell>
-                        <TableCell className="text-sm whitespace-nowrap">
+                <table className="w-full text-sm text-start">
+                  <thead className="text-muted-foreground border-b border-border/50 bg-muted/30">
+                    <tr>
+                      <th className="py-4 px-4 font-medium text-end">{t('codes.actions', { defaultValue: 'الإجراءات' })}</th>
+                      <th className="py-4 px-4 font-medium text-center">{t('codes.created_at', { defaultValue: 'تاريخ الإنشاء' })}</th>
+                      <th className="py-4 px-4 font-medium text-center">{t('codes.used_at', { defaultValue: 'تاريخ الإستخدام' })}</th>
+                      <th className="py-4 px-4 font-medium text-center">{t('codes.used_by', { defaultValue: 'استخدم بواسطة' })}</th>
+                      <th className="py-4 px-4 font-medium text-center">{t('codes.status', { defaultValue: 'الحالة' })}</th>
+                      <th className="py-4 px-4 font-medium text-center">{t('codes.value', { defaultValue: 'القيمة' })}</th>
+                      <th className="py-4 px-4 font-medium text-start">{t('codes.code', { defaultValue: 'الكود' })}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/50">
+                    {paginatedCodes.map((code) => (
+                      <tr key={code.id} className="hover:bg-muted/30 transition-colors">
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-1.5">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 bg-muted hover:bg-muted/80 text-muted-foreground rounded"
+                            >
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 bg-blue-600/10 text-blue-500 hover:bg-blue-600/20 rounded"
+                            >
+                              <Edit className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 bg-muted hover:bg-muted/80 text-foreground rounded"
+                            >
+                              <Files className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-center text-muted-foreground text-[12px]">
                           {formatDate(code.createdAt)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => copyToClipboard(code.code)}
-                          >
-                            {copiedCode === code.code ? (
-                              <Check className="h-4 w-4 text-green-500" />
-                            ) : (
-                              <Copy className="h-4 w-4" />
-                            )}
-                          </Button>
-                        </TableCell>
-                      </TableRow>
+                        </td>
+                        <td className="py-3 px-4 text-center text-muted-foreground text-[12px]">
+                          {code.usedAt ? formatDate(code.usedAt) : '-'}
+                        </td>
+                        <td className="py-3 px-4 text-center">
+                          <span className="text-[13px]">{(code as any).transactions?.[0]?.wallet?.user?.name || '-'}</span>
+                        </td>
+                        <td className="py-3 px-4 text-center">
+                          {getStatusBadge(code)}
+                        </td>
+                        <td className="py-3 px-4 text-center">
+                          <span className="font-bold text-[14px]">{formatCurrency(code.amount)}</span>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="flex items-center justify-end gap-2 border bg-muted/30 rounded px-3 py-1.5 w-fit ms-auto">
+                            <span className="font-mono font-medium text-[13px]">{code.code}</span>
+                            <button 
+                              className="text-muted-foreground hover:text-foreground transition-colors" 
+                              title={t('common.copy', { defaultValue: 'نسخ' })}
+                              onClick={() => copyToClipboard(code.code)}
+                            >
+                              {copiedCode === code.code ? (
+                                <Check className="h-3.5 w-3.5 text-green-500" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
                     ))}
-                  </TableBody>
-                </Table>
+                  </tbody>
+                </table>
               </div>
             )}
           </CardContent>
+          
+          {/* Pagination Footer */}
+          {!isLoading && filteredCodes.length > 0 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between px-4 py-3 border-t bg-muted/20 gap-4">
+              <div className="flex items-center gap-2">
+                <Button 
+                  variant="outline" 
+                  size="icon" 
+                  className="h-8 w-8 bg-card"
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                >
+                  <span className="font-bold text-xs">&gt;</span>
+                </Button>
+                <div className="h-8 w-8 flex items-center justify-center bg-blue-600 text-white rounded font-medium text-sm">
+                  {currentPage}
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="icon" 
+                  className="h-8 w-8 bg-card"
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                >
+                  <span className="font-bold text-xs">&lt;</span>
+                </Button>
+              </div>
+              <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                <div className="flex items-center gap-2">
+                  <span>{t('common.show', { defaultValue: 'عرض' })}</span>
+                  <select className="h-8 px-2 bg-transparent border rounded text-xs outline-none focus:ring-1 focus:ring-primary">
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                  </select>
+                </div>
+                <span>
+                  {t('common.showing', { defaultValue: 'عرض' })} {(currentPage - 1) * itemsPerPage + 1} - {Math.min(currentPage * itemsPerPage, filteredCodes.length)} {t('common.of', { defaultValue: 'من' })} {filteredCodes.length}
+                </span>
+              </div>
+            </div>
+          )}
         </Card>
       </div>
 
@@ -181,14 +480,14 @@ export function CodesPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Generate Redeem Codes</DialogTitle>
-            <DialogDescription>Create batch redeem codes for customers</DialogDescription>
+            <DialogTitle>{t('codes.generate_title')}</DialogTitle>
+            <DialogDescription>{t('codes.generate_desc')}</DialogDescription>
           </DialogHeader>
 
           {generatedCodes.length > 0 ? (
             <div className="space-y-4">
               <div className="rounded-lg bg-muted p-4 space-y-2">
-                <p className="font-medium">Generated Codes:</p>
+                <p className="font-medium">{t('codes.generated_codes')}</p>
                 {generatedCodes.map((code) => (
                   <div key={code} className="flex items-center justify-between bg-background rounded px-3 py-2">
                     <code className="font-mono text-sm">{code}</code>
@@ -200,7 +499,7 @@ export function CodesPage() {
               </div>
               <DialogFooter>
                 <Button onClick={() => { setDialogOpen(false); setGeneratedCodes([]); }}>
-                  Done
+                  {t('codes.done')}
                 </Button>
               </DialogFooter>
             </div>
@@ -208,7 +507,7 @@ export function CodesPage() {
             <form onSubmit={handleGenerate}>
               <div className="grid gap-4 py-4">
                 <div className="space-y-2">
-                  <Label htmlFor="count">Number of Codes (max 100)</Label>
+                  <Label htmlFor="count">{t('codes.num_codes')}</Label>
                   <Input
                     id="count"
                     type="number"
@@ -220,7 +519,7 @@ export function CodesPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="amount">Amount per Code ($)</Label>
+                  <Label htmlFor="amount">{t('codes.amount_per_code')}</Label>
                   <Input
                     id="amount"
                     type="number"
@@ -232,7 +531,7 @@ export function CodesPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="expiresAt">Expiration Date (optional)</Label>
+                  <Label htmlFor="expiresAt">{t('codes.expiration_date')}</Label>
                   <Input
                     id="expiresAt"
                     type="datetime-local"
@@ -243,16 +542,16 @@ export function CodesPage() {
               </div>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
-                  Cancel
+                  {t('common.cancel')}
                 </Button>
                 <Button type="submit" disabled={isGenerating}>
                   {isGenerating ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Generating...
+                      {t('codes.generating')}
                     </>
                   ) : (
-                    'Generate'
+                    t('codes.generate')
                   )}
                 </Button>
               </DialogFooter>

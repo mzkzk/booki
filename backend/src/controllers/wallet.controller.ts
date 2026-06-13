@@ -94,9 +94,27 @@ export async function getAllWallets(
           select: { transactions: true },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { user: { createdAt: 'desc' } },
     });
     res.json(wallets);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getWalletByUserId(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { userId } = req.params;
+    const wallet = await getWalletWithHistory(userId);
+    if (!wallet) {
+      res.status(404).json({ error: 'Wallet not found' });
+      return;
+    }
+    res.json(wallet);
   } catch (error) {
     next(error);
   }

@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -10,13 +11,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { BookOpen, LogOut, User, Wallet, ShoppingBag } from 'lucide-react';
+import { BookOpen, LogOut, Wallet, ShoppingBag } from 'lucide-react';
+import { ThemeLangToggle } from '@/components/ui/ThemeLangToggle';
+
 
 interface NavbarProps {
   children?: React.ReactNode;
 }
 
 export function Navbar({ children }: NavbarProps) {
+  const { t } = useTranslation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -39,16 +43,18 @@ export function Navbar({ children }: NavbarProps) {
           <Link to="/wallet">
             <Button variant="ghost" size="sm" className="hidden sm:flex">
               <Wallet className="h-4 w-4 mr-2" />
-              Wallet
+              {t('nav.wallet')}
             </Button>
           </Link>
 
           <Link to="/orders">
             <Button variant="ghost" size="sm" className="hidden sm:flex">
               <ShoppingBag className="h-4 w-4 mr-2" />
-              Orders
+              {t('nav.orders')}
             </Button>
           </Link>
+
+          <ThemeLangToggle />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -70,16 +76,16 @@ export function Navbar({ children }: NavbarProps) {
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => navigate('/wallet')}>
                 <Wallet className="mr-2 h-4 w-4" />
-                My Wallet
+                {t('nav.wallet')}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate('/orders')}>
                 <ShoppingBag className="mr-2 h-4 w-4" />
-                My Orders
+                {t('nav.orders')}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
                 <LogOut className="mr-2 h-4 w-4" />
-                Log out
+                {t('nav.logout')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

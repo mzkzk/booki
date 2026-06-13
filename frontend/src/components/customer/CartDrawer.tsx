@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -18,6 +18,7 @@ interface CartDrawerProps {
 }
 
 export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
+  const { t } = useTranslation();
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -36,7 +37,7 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
       const { data } = await api.get('/cart');
       setItems(data);
     } catch (error) {
-      toast({ title: 'Error', description: 'Failed to load cart', variant: 'destructive' });
+      toast({ title: t('toast.error'), description: t('toast.failed_load_cart'), variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
@@ -52,7 +53,7 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
       fetchCart();
       onCartUpdate();
     } catch (error) {
-      toast({ title: 'Error', description: 'Failed to update cart', variant: 'destructive' });
+      toast({ title: t('toast.error'), description: t('toast.failed_update_cart'), variant: 'destructive' });
     }
   };
 
@@ -62,7 +63,7 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
       setItems([]);
       onCartUpdate();
     } catch (error) {
-      toast({ title: 'Error', description: 'Failed to clear cart', variant: 'destructive' });
+      toast({ title: t('toast.error'), description: t('toast.failed_clear_cart'), variant: 'destructive' });
     }
   };
 
@@ -72,14 +73,14 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
     try {
       const cartItemIds = items.map((item) => item.id);
       await api.post('/orders', { cartItemIds });
-      toast({ title: 'Success', description: 'Order placed successfully!' });
+      toast({ title: t('toast.success'), description: t('toast.order_placed'), variant: 'success' });
       setItems([]);
       onCartUpdate();
       setIsOpen(false);
     } catch (error: any) {
       toast({
-        title: 'Checkout Failed',
-        description: error.response?.data?.error || 'Failed to place order',
+        title: t('toast.error'),
+        description: error.response?.data?.error || t('toast.failed_update_cart'),
         variant: 'destructive',
       });
     } finally {
@@ -105,7 +106,7 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShoppingCart className="h-5 w-5" />
-            Shopping Cart ({items.length} items)
+            {t('cart.title')} ({items.length} {t('cart.items')})
           </DialogTitle>
         </DialogHeader>
 
@@ -116,7 +117,7 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
         ) : items.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <ShoppingCart className="h-12 w-12 mx-auto mb-2 opacity-20" />
-            <p>Your cart is empty</p>
+            <p>{t('cart.empty')}</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -166,22 +167,22 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
             <Separator />
 
             <div className="flex items-center justify-between text-lg font-bold">
-              <span>Total</span>
+              <span>{t('cart.total')}</span>
               <span>{formatCurrency(total)}</span>
             </div>
 
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={clearCart}>
-                Clear Cart
+                {t('cart.clear')}
               </Button>
               <Button className="flex-1" onClick={checkout} disabled={isCheckingOut}>
                 {isCheckingOut ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Processing...
+                    {t('wallets.processing', { defaultValue: 'Processing...' })}
                   </>
                 ) : (
-                  `Checkout (${formatCurrency(total)})`
+                  `${t('cart.checkout')} (${formatCurrency(total)})`
                 )}
               </Button>
             </div>

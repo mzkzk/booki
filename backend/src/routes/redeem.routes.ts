@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import { redeem, generateCodes, listCodes } from '../controllers/redeem.controller';
+import { redeem, generateCodes, listCodes, adminRedeem, filterCodes } from '../controllers/redeem.controller';
 import { authenticate, authorize } from '../middleware/auth';
 import { validate } from '../middleware/validate';
-import { redeemCodeSchema, generateCodesSchema } from '../middleware/validators';
+import { redeemCodeSchema, generateCodesSchema, adminRedeemSchema } from '../middleware/validators';
 import rateLimit from 'express-rate-limit';
 
 const router = Router();
@@ -19,7 +19,13 @@ const redeemLimiter = rateLimit({
 router.use(authenticate);
 
 router.post('/redeem', redeemLimiter, validate(redeemCodeSchema), redeem);
+
+// Admin route to redeem code for specific user
+router.post('/admin-redeem', authorize('ADMIN'), validate(adminRedeemSchema), adminRedeem);
+
+// Admin routes for generating and listing codes
 router.get('/codes', authorize('ADMIN'), listCodes);
+router.get('/codes/filter', authorize('ADMIN'), filterCodes);
 router.post('/codes', authorize('ADMIN'), validate(generateCodesSchema), generateCodes);
 
 export default router;

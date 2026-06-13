@@ -25,24 +25,29 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import { ThemeLangToggle } from '@/components/ui/ThemeLangToggle';
 
-const navItems = [
-  { path: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/admin/books', label: 'Books', icon: Library },
-  { path: '/admin/orders', label: 'Orders', icon: ShoppingCart },
-  { path: '/admin/codes', label: 'Redeem Codes', icon: Gift },
-  { path: '/admin/wallets', label: 'Wallets', icon: Wallet },
-];
+import { useTranslation } from 'react-i18next';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
 }
 
 export function AdminLayout({ children }: AdminLayoutProps) {
+  const { t } = useTranslation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const navItems = [
+    { path: '/admin/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
+    { path: '/admin/books', label: t('nav.books'), icon: Library },
+    { path: '/admin/orders', label: t('nav.orders'), icon: ShoppingCart },
+    { path: '/admin/codes', label: t('nav.codes'), icon: Gift },
+    { path: '/admin/wallets', label: t('nav.wallets'), icon: Wallet },
+    { path: '/admin/users', label: t('nav.users', { defaultValue: 'Users' }), icon: Users },
+  ];
 
   const handleLogout = async () => {
     await logout();
@@ -92,7 +97,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                   to={item.path}
                   onClick={() => setSidebarOpen(false)}
                   className={cn(
-                    'flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors',
+                    'flex items-center gap-3 px-3 py-2 rounded-md text-[15px] font-semibold transition-colors',
                     isActive
                       ? 'bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
@@ -126,16 +131,19 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 border-b bg-card flex items-center px-4 lg:px-8">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden mr-4"
-            onClick={() => setSidebarOpen(true)}
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
-          <h1 className="text-lg font-semibold">Admin Panel</h1>
+        <header className="h-16 border-b bg-card flex items-center justify-between px-4 lg:px-8">
+          <div className="flex items-center">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="lg:hidden mr-4"
+              onClick={() => setSidebarOpen(true)}
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+            <h1 className="text-lg font-semibold">{t('nav.admin_panel')}</h1>
+          </div>
+          <ThemeLangToggle />
         </header>
         <main className="flex-1 p-4 lg:p-8 overflow-auto">{children}</main>
       </div>

@@ -3,8 +3,13 @@ export interface User {
   email: string;
   name: string;
   role: 'ADMIN' | 'CUSTOMER';
+  isActive: boolean;
+  createdAt?: string;
   wallet?: {
     balance: number;
+  };
+  _count?: {
+    orders: number;
   };
 }
 
@@ -17,6 +22,8 @@ export interface Book {
   stock: number;
   description?: string;
   coverImage?: string;
+  section?: string;
+  category?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -31,7 +38,7 @@ export interface CartItem {
 export interface Order {
   id: string;
   total: number;
-  status: 'PENDING' | 'COMPLETED' | 'REFUNDED' | 'CANCELLED';
+  status: 'PENDING' | 'PURCHASED' | 'SHIPPED' | 'COMPLETED' | 'REFUNDED' | 'CANCELLED';
   createdAt: string;
   updatedAt: string;
   user?: {

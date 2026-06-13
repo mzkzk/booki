@@ -20,11 +20,8 @@ api.interceptors.response.use(
       try {
         await axios.post('/api/auth/refresh', {}, { withCredentials: true });
         return api(originalRequest);
-      } catch (refreshError) {
-        // Let the application handle unauthenticated state (do not force a full page reload).
-        // Throw the refresh error so callers (e.g. AuthContext) can clear auth state
-        // and perform client-side navigation using React Router instead.
-        return Promise.reject(refreshError);
+      } catch {
+        return Promise.reject(error);
       }
     }
 

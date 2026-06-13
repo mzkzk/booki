@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navbar } from '@/components/customer/Navbar';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,18 +15,25 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Wallet, Gift, ArrowDownLeft, ArrowUpRight, Loader2, CheckCircle } from 'lucide-react';
+import { Wallet, Gift, ArrowDownLeft, ArrowUpRight, Loader2, CheckCircle, CalendarIcon } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/useToast';
-import type { Wallet as WalletType, TransactionHistory } from '@/types';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { format } from 'date-fns';
+import { ar } from 'date-fns/locale';
+import type { Wallet as WalletType } from '@/types';
 import api from '@/lib/api';
 
 export function WalletPage() {
+  const { t, i18n } = useTranslation();
   const [wallet, setWallet] = useState<WalletType | null>(null);
   const [redeemCode, setRedeemCode] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isRedeeming, setIsRedeeming] = useState(false);
+  const [fromDate, setFromDate] = useState<Date>();
+  const [toDate, setToDate] = useState<Date>();
   const { user, refreshUser } = useAuth();
   const { toast } = useToast();
 
@@ -38,7 +46,7 @@ export function WalletPage() {
       const { data } = await api.get('/wallet/me');
       setWallet(data);
     } catch (error) {
-      toast({ title: 'Error', description: 'Failed to load wallet', variant: 'destructive' });
+      toast({ title: t('toast.error'), description: t('toast.failed_load_wallet'), variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
@@ -52,16 +60,17 @@ export function WalletPage() {
     try {
       const { data } = await api.post('/redeem/redeem', { code: redeemCode.trim() });
       toast({
-        title: 'Success!',
-        description: `Added ${formatCurrency(data.amount)} to your wallet`,
+        title: t('toast.success'),
+        description: t('toast.wallet_updated'),
+        variant: 'success',
       });
       setRedeemCode('');
       fetchWallet();
       refreshUser();
     } catch (error: any) {
       toast({
-        title: 'Redemption Failed',
-        description: error.response?.data?.error || 'Failed to redeem code',
+        title: t('toast.error'),
+        description: error.response?.data?.error || t('toast.failed_load_wallet'),
         variant: 'destructive',
       });
     } finally {
@@ -79,18 +88,28 @@ export function WalletPage() {
 
   const getTransactionBadge = (type: string) => {
     return type === 'CREDIT' ? (
-      <Badge variant="success">Credit</Badge>
+      <Badge variant="success">{t('wallet.credit')}</Badge>
     ) : (
-      <Badge variant="destructive">Debit</Badge>
+      <Badge variant="destructive">{t('wallet.debit')}</Badge>
     );
   };
+
+  const filteredTransactions = (wallet?.transactions || []).filter((tx) => {
+    if (fromDate && new Date(tx.createdAt) < fromDate) return false;
+    if (toDate) {
+      const endOfToDate = new Date(toDate);
+      endOfToDate.setHours(23, 59, 59, 999);
+      if (new Date(tx.createdAt) > endOfToDate) return false;
+    }
+    return true;
+  });
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
 
       <main className="container mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold mb-6">My Wallet</h1>
+        <h1 className="text-4xl md:text-[42px] font-extrabold tracking-tight mb-6">{t('wallet.title')}</h1>
 
         {isLoading ? (
           <div className="flex justify-center py-20">
@@ -103,16 +122,16 @@ export function WalletPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Wallet className="h-5 w-5 text-primary" />
-                  Current Balance
+                  {t('wallet.current_balance')}
                 </CardTitle>
-                <CardDescription>Your available funds</CardDescription>
+                <CardDescription>{t('wallet.available_funds')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="text-4xl font-bold text-primary">
                   {formatCurrency(wallet?.balance || 0)}
                 </div>
                 <p className="text-sm text-muted-foreground mt-2">
-                  Use your balance to purchase books from the store
+                  {t('wallet.balance_description')}
                 </p>
               </CardContent>
             </Card>
@@ -122,15 +141,15 @@ export function WalletPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Gift className="h-5 w-5 text-primary" />
-                  Redeem Code
+                  {t('wallet.redeem_code')}
                 </CardTitle>
-                <CardDescription>Enter a redeem code to add funds to your wallet</CardDescription>
+                <CardDescription>{t('wallet.redeem_description')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleRedeem} className="flex gap-2">
                   <div className="flex-1">
                     <Input
-                      placeholder="Enter code (e.g., BK-XXXX-XXXX-XXXX)"
+                      placeholder={t('wallet.enter_code')}
                       value={redeemCode}
                       onChange={(e) => setRedeemCode(e.target.value)}
                       className="uppercase"
@@ -142,7 +161,7 @@ export function WalletPage() {
                     ) : (
                       <>
                         <CheckCircle className="mr-2 h-4 w-4" />
-                        Redeem
+                        {t('wallet.redeem')}
                       </>
                     )}
                   </Button>
@@ -153,45 +172,108 @@ export function WalletPage() {
             {/* Transaction History */}
             <Card className="lg:col-span-3">
               <CardHeader>
-                <CardTitle>Transaction History</CardTitle>
-                <CardDescription>All your wallet transactions</CardDescription>
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div>
+                    <CardTitle>{t('wallet.transaction_history')}</CardTitle>
+                    <CardDescription>{t('wallet.history_description')}</CardDescription>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <div className="flex items-center gap-2">
+                      <Label className="text-muted-foreground whitespace-nowrap">{t('wallet.from_date')}</Label>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant={"outline"}
+                            className={`w-[140px] justify-start text-left font-normal ${!fromDate ? "text-muted-foreground" : ""}`}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {fromDate ? format(fromDate, "P", { locale: i18n.language === 'ar' ? ar : undefined }) : <span>{t('wallet.from_date')}</span>}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={fromDate}
+                            onSelect={setFromDate}
+                            initialFocus
+                            locale={i18n.language === 'ar' ? ar : undefined}
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Label className="text-muted-foreground whitespace-nowrap">{t('wallet.to_date')}</Label>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant={"outline"}
+                            className={`w-[140px] justify-start text-left font-normal ${!toDate ? "text-muted-foreground" : ""}`}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {toDate ? format(toDate, "P", { locale: i18n.language === 'ar' ? ar : undefined }) : <span>{t('wallet.to_date')}</span>}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={toDate}
+                            onSelect={setToDate}
+                            initialFocus
+                            locale={i18n.language === 'ar' ? ar : undefined}
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+                    {(fromDate || toDate) && (
+                      <Button variant="ghost" size="sm" onClick={() => { setFromDate(undefined); setToDate(undefined); }}>
+                        {t('wallet.clear_filters')}
+                      </Button>
+                    )}
+                  </div>
+                </div>
               </CardHeader>
               <CardContent>
-                {wallet?.transactions && wallet.transactions.length > 0 ? (
+                {filteredTransactions.length > 0 ? (
                   <div className="overflow-x-auto">
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Date</TableHead>
-                          <TableHead>Type</TableHead>
-                          <TableHead>Reason</TableHead>
-                          <TableHead>Description</TableHead>
-                          <TableHead className="text-right">Amount</TableHead>
-                          <TableHead className="text-right">Balance After</TableHead>
+                          <TableHead>{t('wallet.date')}</TableHead>
+                          <TableHead>{t('wallet.type')}</TableHead>
+                          <TableHead>{t('wallet.reason')}</TableHead>
+                          <TableHead>{t('wallet.description_col')}</TableHead>
+                          <TableHead>{t('wallet.amount')}</TableHead>
+                          <TableHead>{t('wallet.balance_after')}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {wallet.transactions.map((tx) => (
+                        {filteredTransactions.map((tx) => (
                           <TableRow key={tx.id}>
                             <TableCell className="text-sm whitespace-nowrap">
                               {formatDate(tx.createdAt)}
                             </TableCell>
-                            <TableCell>{getTransactionBadge(tx.type)}</TableCell>
-                            <TableCell className="capitalize text-sm">{tx.reason.toLowerCase().replace('_', ' ')}</TableCell>
+                            <TableCell>
+                              <Badge variant={tx.type === 'CREDIT' ? 'success' : 'destructive'}>
+                                {t(`wallet.${tx.type.toLowerCase()}`)}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-sm font-medium">
+                              {t(`wallet.reasons.${tx.reason}`, { defaultValue: tx.reason.toLowerCase().replace('_', ' ') })}
+                            </TableCell>
                             <TableCell className="text-sm max-w-xs truncate">
-                              {tx.description || '-'}
+                              <span dir="auto">{tx.description || '-'}</span>
                               {tx.redeemCode && (
-                                <span className="text-xs text-muted-foreground ml-1">
+                                <span className="text-xs text-muted-foreground ml-1" dir="ltr">
                                   ({tx.redeemCode.code})
                                 </span>
                               )}
                             </TableCell>
-                            <TableCell className="text-right font-medium">
-                              <span className={tx.type === 'CREDIT' ? 'text-green-600' : 'text-red-600'}>
+                            <TableCell className="font-bold">
+                              <span className={tx.type === 'CREDIT' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
                                 {tx.type === 'CREDIT' ? '+' : '-'}{formatCurrency(tx.amount)}
                               </span>
                             </TableCell>
-                            <TableCell className="text-right font-medium">
+                            <TableCell className="font-bold text-muted-foreground">
                               {formatCurrency(tx.balanceAfter)}
                             </TableCell>
                           </TableRow>
@@ -202,7 +284,7 @@ export function WalletPage() {
                 ) : (
                   <div className="text-center py-8 text-muted-foreground">
                     <Wallet className="h-12 w-12 mx-auto mb-2 opacity-20" />
-                    <p>No transactions yet</p>
+                    <p>{t('wallet.no_transactions')}</p>
                   </div>
                 )}
               </CardContent>

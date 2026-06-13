@@ -12,21 +12,35 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
+export const adminCreateUserSchema = z.object({
+  email: z.string().email('Invalid email address'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+  role: z.enum(['CUSTOMER', 'ADMIN']).default('CUSTOMER'),
+});
+
 // Book validators
 export const createBookSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   author: z.string().min(1, 'Author is required'),
-  isbn: z.string().min(10, 'ISBN must be at least 10 characters'),
+  isbn: z.string().min(1, 'ISBN is required'),
   price: z.number().int().positive('Price must be a positive integer (in cents)'),
   stock: z.number().int().nonnegative('Stock cannot be negative'),
   description: z.string().optional(),
-  coverImage: z.string().url().optional().or(z.literal('')),
+  coverImage: z.string().optional().or(z.literal('')),
+  section: z.string().optional().or(z.literal('')),
+  category: z.string().optional().or(z.literal('')),
 });
 
 export const updateBookSchema = createBookSchema.partial();
 
 // Wallet validators
 export const redeemCodeSchema = z.object({
+  code: z.string().regex(/^BK-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/, 'Invalid code format'),
+});
+
+export const adminRedeemSchema = z.object({
+  targetUserId: z.string().uuid('Invalid user ID'),
   code: z.string().regex(/^BK-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/, 'Invalid code format'),
 });
 

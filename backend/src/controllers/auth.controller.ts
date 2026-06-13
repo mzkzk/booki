@@ -86,6 +86,11 @@ export async function login(
       return;
     }
 
+    if (!user.isActive) {
+      res.status(403).json({ error: 'Account disabled. Please contact support.' });
+      return;
+    }
+
     const isValid = await bcrypt.compare(password, user.password);
 
     if (!isValid) {
@@ -142,6 +147,11 @@ export async function refreshToken(
       return;
     }
 
+    if (!user.isActive) {
+      res.status(403).json({ error: 'Account disabled' });
+      return;
+    }
+
     const payload = {
       userId: user.id,
       email: user.email,
@@ -185,6 +195,7 @@ export async function me(
         email: true,
         name: true,
         role: true,
+        isActive: true,
         wallet: {
           select: { balance: true },
         },
@@ -193,6 +204,11 @@ export async function me(
 
     if (!user) {
       res.status(404).json({ error: 'User not found' });
+      return;
+    }
+
+    if (!user.isActive) {
+      res.status(403).json({ error: 'Account disabled' });
       return;
     }
 

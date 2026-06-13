@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
+import { SettingsProvider } from '@/context/SettingsContext';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { ToastContainer } from '@/components/ui/Toast';
 import { useToast } from '@/hooks/useToast';
@@ -12,6 +13,7 @@ import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { ShopPage } from '@/pages/customer/ShopPage';
 import { WalletPage } from '@/pages/customer/WalletPage';
 import { OrdersPage } from '@/pages/customer/OrdersPage';
+import { StoreStatusWrapper } from '@/components/customer/StoreStatusWrapper';
 
 // Admin pages
 import { DashboardPage } from '@/pages/admin/DashboardPage';
@@ -19,6 +21,9 @@ import { BooksPage } from '@/pages/admin/BooksPage';
 import { OrdersAdminPage } from '@/pages/admin/OrdersPage';
 import { CodesPage } from '@/pages/admin/CodesPage';
 import { WalletsPage } from '@/pages/admin/WalletsPage';
+import UsersPage from '@/pages/admin/UsersPage';
+import { ReportsPage } from '@/pages/admin/ReportsPage';
+import { SettingsPage } from '@/pages/admin/SettingsPage';
 
 function AppContent() {
   const { toasts, dismiss } = useToast();
@@ -35,7 +40,9 @@ function AppContent() {
           path="/shop"
           element={
             <ProtectedRoute allowedRoles={['CUSTOMER', 'ADMIN']}>
-              <ShopPage />
+              <StoreStatusWrapper>
+                <ShopPage />
+              </StoreStatusWrapper>
             </ProtectedRoute>
           }
         />
@@ -43,7 +50,9 @@ function AppContent() {
           path="/wallet"
           element={
             <ProtectedRoute allowedRoles={['CUSTOMER', 'ADMIN']}>
-              <WalletPage />
+              <StoreStatusWrapper>
+                <WalletPage />
+              </StoreStatusWrapper>
             </ProtectedRoute>
           }
         />
@@ -51,7 +60,9 @@ function AppContent() {
           path="/orders"
           element={
             <ProtectedRoute allowedRoles={['CUSTOMER', 'ADMIN']}>
-              <OrdersPage />
+              <StoreStatusWrapper>
+                <OrdersPage />
+              </StoreStatusWrapper>
             </ProtectedRoute>
           }
         />
@@ -97,6 +108,30 @@ function AppContent() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/admin/users"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <UsersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/reports"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <ReportsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/settings"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <SettingsPage />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Root redirect handled by ProtectedRoute */}
         <Route
@@ -120,7 +155,9 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AppContent />
+        <SettingsProvider>
+          <AppContent />
+        </SettingsProvider>
       </AuthProvider>
     </BrowserRouter>
   );
