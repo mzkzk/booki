@@ -41,7 +41,7 @@ export async function sendMail({ to, subject, html }: SendMailOptions): Promise<
 
 export function buildResetPasswordEmail(code: string): { subject: string; html: string } {
   return {
-    subject: 'Booki - Reset Your Password',
+    subject: 'BookStore - Reset Your Password',
     html: `
       <!DOCTYPE html>
       <html>
