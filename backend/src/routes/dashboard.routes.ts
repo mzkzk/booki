@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { getDashboardStats } from '../controllers/dashboard.controller';
-import { authenticate, authorize } from '../middleware/auth';
+import { authenticate, requirePermission } from '../middleware/auth';
 
 const router = Router();
 
 router.use(authenticate);
-router.get('/', authorize('ADMIN'), getDashboardStats);
+router.get('/', requirePermission('view_reports'), getDashboardStats);
 
 export default router;

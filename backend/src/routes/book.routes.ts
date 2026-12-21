@@ -4,23 +4,35 @@ import {
   getBookById,
   createBook,
   updateBook,
+  updateBookAvailability,
   deleteBook,
   getShopStats,
 } from '../controllers/book.controller';
-import { authenticate, authorize } from '../middleware/auth';
+import { authenticate, optionalAuth, requirePermission } from '../middleware/auth';
 import { validate } from '../middleware/validate';
-import { createBookSchema, updateBookSchema } from '../middleware/validators';
+import {
+  createBookSchema,
+  updateBookSchema,
+  updateBookAvailabilitySchema,
+} from '../middleware/validators';
 
 const router = Router();
 
-// Public routes
-router.get('/stats', getShopStats);
-router.get('/', getBooks);
-router.get('/:id', getBookById);
+// Public routes (optionalAuth lets staff with manage_books see unavailable books)
+router.get('/stats', optionalAuth, getShopStats);
+router.get('/', optionalAuth, getBooks);
+router.get('/:id', optionalAuth, getBookById);
 
-// Admin only
-router.post('/', authenticate, authorize('ADMIN'), validate(createBookSchema), createBook);
-router.put('/:id', authenticate, authorize('ADMIN'), validate(updateBookSchema), updateBook);
-router.delete('/:id', authenticate, authorize('ADMIN'), deleteBook);
+// Staff with manage_books permission (ADMIN always allowed)
+router.post('/', authenticate, requirePermission('manage_books'), validate(createBookSchema), createBook);
+router.put('/:id', authenticate, requirePermission('manage_books'), validate(updateBookSchema), updateBook);
+router.patch(
+  '/:id/availability',
+  authenticate,
+  requirePermission('manage_books'),
+  validate(updateBookAvailabilitySchema),
+  updateBookAvailability
+);
+router.delete('/:id', authenticate, requirePermission('manage_books'), deleteBook);
 
 export default router;

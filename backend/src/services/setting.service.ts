@@ -1,11 +1,9 @@
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import { prisma } from '../config/database';
 
 export async function getAllSettings(): Promise<Record<string, string>> {
   const settings = await prisma.setting.findMany();
   const result: Record<string, string> = {};
-  settings.forEach(s => { result[s.key] = s.value; });
+  settings.forEach((s: { key: string; value: string }) => { result[s.key] = s.value; });
   return result;
 }
 

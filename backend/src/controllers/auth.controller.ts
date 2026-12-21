@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import bcrypt from 'bcrypt';
+import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { prisma } from '../config/database';
 import {
@@ -51,6 +51,7 @@ export async function register(
       userId: user.id,
       email: user.email,
       role: user.role,
+      permissions: user.permissions || [],
     };
 
     const accessToken = generateAccessToken(payload);
@@ -64,6 +65,7 @@ export async function register(
         email: user.email,
         name: user.name,
         role: user.role,
+        permissions: user.permissions || [],
       },
     });
   } catch (error) {
@@ -104,6 +106,7 @@ export async function login(
       userId: user.id,
       email: user.email,
       role: user.role,
+      permissions: user.permissions || [],
     };
 
     const accessToken = generateAccessToken(payload);
@@ -111,13 +114,14 @@ export async function login(
 
     setAuthCookies(res, accessToken, refreshToken);
 
-    // Return role for frontend redirect logic
+    // Return role and permissions for frontend redirect logic
     res.json({
       user: {
         id: user.id,
         email: user.email,
         name: user.name,
         role: user.role,
+        permissions: user.permissions || [],
       },
     });
   } catch (error) {
@@ -158,6 +162,7 @@ export async function refreshToken(
       userId: user.id,
       email: user.email,
       role: user.role,
+      permissions: user.permissions || [],
     };
 
     const accessToken = generateAccessToken(payload);
@@ -198,6 +203,7 @@ export async function me(
         name: true,
         role: true,
         isActive: true,
+        permissions: true,
         wallet: {
           select: { balance: true },
         },

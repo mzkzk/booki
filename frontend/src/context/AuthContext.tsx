@@ -6,6 +6,8 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  isStaff: boolean;
+  hasPermission: (permission: string) => boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, name: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -48,12 +50,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
+  const hasPermission = (permission: string): boolean => {
+    if (!user) return false;
+    if (user.role === 'ADMIN') return true;
+    if (user.role === 'EMPLOYEE') {
+      return (user.permissions || []).includes(permission);
+    }
+    return false;
+  };
+
+  const isStaff = user?.role === 'ADMIN' || user?.role === 'EMPLOYEE';
+
   return (
     <AuthContext.Provider
       value={{
         user,
         isLoading,
         isAuthenticated: !!user,
+        isStaff,
+        hasPermission,
         login,
         register,
         logout,

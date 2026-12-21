@@ -5,7 +5,7 @@ import {
   getAllWallets,
   getWalletByUserId,
 } from '../controllers/wallet.controller';
-import { authenticate, authorize } from '../middleware/auth';
+import { authenticate, requirePermission } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { adminRechargeSchema } from '../middleware/validators';
 
@@ -15,9 +15,9 @@ router.use(authenticate);
 
 router.get('/me', getMyWallet);
 
-// Admin routes
-router.get('/all', authorize('ADMIN'), getAllWallets);
-router.get('/user/:userId', authorize('ADMIN'), getWalletByUserId);
-router.post('/admin-recharge', authorize('ADMIN'), validate(adminRechargeSchema), adminRecharge);
+// Staff routes with manage_wallets permission
+router.get('/all', requirePermission('manage_wallets'), getAllWallets);
+router.get('/user/:userId', requirePermission('manage_wallets'), getWalletByUserId);
+router.post('/admin-recharge', requirePermission('manage_wallets'), validate(adminRechargeSchema), adminRecharge);
 
 export default router;

@@ -2,6 +2,27 @@ import { Response, NextFunction } from 'express';
 import { prisma } from '../config/database';
 import { AuthenticatedRequest } from '../middleware/auth';
 
+const REVENUE_STATUSES = [
+  'APPROVED_FOR_PURCHASE',
+  'AWAITING_SHIPPING',
+  'SHIPPED',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED',
+  'PURCHASED',
+  'COMPLETED',
+];
+
+const PROCESSING_STATUSES = [
+  'PENDING',
+  'APPROVED_FOR_PURCHASE',
+  'AWAITING_SHIPPING',
+  'SHIPPED',
+  'OUT_FOR_DELIVERY',
+  'PURCHASED',
+];
+
+const DONE_STATUSES = ['DELIVERED', 'COMPLETED'];
+
 export async function getDashboardStats(
   _req: AuthenticatedRequest,
   res: Response,
@@ -40,21 +61,21 @@ export async function getDashboardStats(
     const totalUsers = wallets.length;
     const totalOrders = orders.length;
 
-    const completedStatuses = ['COMPLETED', 'PURCHASED', 'SHIPPED'];
     const totalRevenue = orders
-      .filter((o) => completedStatuses.includes(o.status))
-      .reduce((sum, o) => sum + o.total, 0);
+      .filter((o: any) => REVENUE_STATUSES.includes(o.status))
+      .reduce((sum: number, o: any) => sum + o.total, 0);
 
     const orderStats = {
-      completed: orders.filter((o) => o.status === 'COMPLETED').length,
-      processing: orders.filter((o) => ['PENDING', 'PURCHASED', 'SHIPPED'].includes(o.status)).length,
-      cancelled: orders.filter((o) => o.status === 'CANCELLED').length,
-      refunded: orders.filter((o) => o.status === 'REFUNDED').length,
+      completed: orders.filter((o: any) => DONE_STATUSES.includes(o.status)).length,
+      processing: orders.filter((o: any) => PROCESSING_STATUSES.includes(o.status)).length,
+      pending: orders.filter((o: any) => o.status === 'PENDING').length,
+      cancelled: orders.filter((o: any) => o.status === 'CANCELLED').length,
+      refunded: orders.filter((o: any) => o.status === 'REFUNDED').length,
     };
 
     const recentOrders = orders.slice(0, 5);
 
-    const topBookIds = topBooksAgg.map((b) => b.bookId);
+    const topBookIds = topBooksAgg.map((b: any) => b.bookId);
     const topBooksData = topBookIds.length > 0
       ? await prisma.book.findMany({
           where: { id: { in: topBookIds } },
@@ -62,10 +83,10 @@ export async function getDashboardStats(
         })
       : [];
 
-    const topBookMap = new Map(topBooksData.map((b) => [b.id, b]));
+    const topBookMap = new Map(topBooksData.map((b: any) => [b.id, b]));
     const topBooks = topBooksAgg
-      .map((b) => topBookMap.get(b.bookId))
-      .filter((b): b is NonNullable<typeof b> => b != null);
+      .map((b: any) => topBookMap.get(b.bookId))
+      .filter((b: any): b is NonNullable<typeof b> => b != null);
 
     const revenueData: { month: number; year: number; total: number }[] = [];
     for (let i = 5; i >= 0; i--) {
@@ -75,11 +96,14 @@ export async function getDashboardStats(
       const key = `${year}-${String(month + 1).padStart(2, '0')}`;
 
       const monthRevenue = monthlyAgg
-        .filter((o) => {
+        .filter((o: any) => {
           const od = new Date(o.createdAt);
-          return `${od.getFullYear()}-${String(od.getMonth() + 1).padStart(2, '0')}` === key && completedStatuses.includes(o.status);
+          return (
+            `${od.getFullYear()}-${String(od.getMonth() + 1).padStart(2, '0')}` === key &&
+            REVENUE_STATUSES.includes(o.status)
+          );
         })
-        .reduce((sum, o) => sum + o.total, 0);
+        .reduce((sum: number, o: any) => sum + o.total, 0);
 
       revenueData.push({ month, year, total: monthRevenue });
     }

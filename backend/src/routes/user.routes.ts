@@ -1,18 +1,18 @@
 import { Router } from 'express';
-import { getUsers, toggleUserStatus, editUser, removeUser, addUser } from '../controllers/user.controller';
-import { authenticate, authorize } from '../middleware/auth';
+import { getUsers, getAvailablePermissions, toggleUserStatus, editUser, removeUser, addUser } from '../controllers/user.controller';
+import { authenticate, authorize, requirePermission } from '../middleware/auth';
 import { validate } from '../middleware/validate';
-import { adminCreateUserSchema } from '../middleware/validators';
+import { adminCreateUserSchema, adminUpdateUserSchema } from '../middleware/validators';
 
 const router = Router();
 
 router.use(authenticate);
-router.use(authorize('ADMIN'));
 
-router.get('/', getUsers);
-router.post('/', validate(adminCreateUserSchema), addUser);
-router.put('/:id/status', toggleUserStatus);
-router.put('/:id', editUser);
-router.delete('/:id', removeUser);
+router.get('/permissions', requirePermission('manage_users'), getAvailablePermissions);
+router.get('/', requirePermission('manage_users'), getUsers);
+router.post('/', authorize('ADMIN'), validate(adminCreateUserSchema), addUser);
+router.put('/:id/status', authorize('ADMIN'), toggleUserStatus);
+router.put('/:id', authorize('ADMIN'), validate(adminUpdateUserSchema), editUser);
+router.delete('/:id', authorize('ADMIN'), removeUser);
 
 export default router;

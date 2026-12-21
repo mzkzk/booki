@@ -9,8 +9,6 @@ export const transporter = nodemailer.createTransport({
     user: env.SMTP_USER,
     pass: env.SMTP_PASS,
   },
-  logger: true,
-  debug: true,
 });
 
 interface SendMailOptions {
@@ -20,8 +18,12 @@ interface SendMailOptions {
 }
 
 export async function sendMail({ to, subject, html }: SendMailOptions): Promise<void> {
+  if (!env.SMTP_USER || !env.SMTP_PASS) {
+    console.warn('[MAIL] SMTP not configured — skipping email send to:', to, '| Subject:', subject);
+    return;
+  }
+
   console.log('[MAIL] Attempting to send email...');
-  console.log('[MAIL] SMTP Config:', { host: env.SMTP_HOST, port: env.SMTP_PORT, user: env.SMTP_USER, from: env.SMTP_FROM });
   console.log('[MAIL] To:', to, '| Subject:', subject);
 
   try {
@@ -32,7 +34,6 @@ export async function sendMail({ to, subject, html }: SendMailOptions): Promise<
       html,
     });
     console.log('[MAIL] Email sent successfully. Message ID:', info.messageId);
-    console.log('[MAIL] Preview URL:', nodemailer.getTestMessageUrl(info));
   } catch (err) {
     console.error('[MAIL] Failed to send email:', err);
     throw err;

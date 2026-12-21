@@ -1,16 +1,22 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import path from 'path';
-import { authenticate, authorize } from '../middleware/auth';
+import fs from 'fs';
+import { authenticate, AuthenticatedRequest, hasPermission } from '../middleware/auth';
+
+const uploadsDir = path.join(__dirname, '../../uploads');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
 
 // Configure storage
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
-    cb(null, path.join(__dirname, '../../uploads'));
+    cb(null, uploadsDir);
   },
   filename: (_req, file, cb) => {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    const ext = path.extname(file.originalname);
+    const ext = path.extname(file.originalname).toLowerCase();
     cb(null, uniqueSuffix + ext);
   },
 });
@@ -36,7 +42,13 @@ const router = Router();
 router.post(
   '/',
   authenticate,
-  authorize('ADMIN'),
+  (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+    if (hasPermission(req.user, 'manage_books') || hasPermission(req.user, 'manage_settings')) {
+      next();
+      return;
+    }
+    res.status(403).json({ error: 'Insufficient permissions for file upload' });
+  },
   upload.single('image'),
   (req: Request, res: Response, next: NextFunction): void => {
     try {
@@ -46,7 +58,7 @@ router.post(
       }
 
       const imageUrl = `/uploads/${req.file.filename}`;
-      res.json({ url: imageUrl });
+      res.json({ url: imageUrl, imageUrl });
     } catch (error) {
       next(error);
     }

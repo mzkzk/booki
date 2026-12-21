@@ -57,56 +57,68 @@ bookstore-pern/
 
 ### Prerequisites
 - Node.js 18+
-- PostgreSQL 14+
+- PostgreSQL 14+ (running locally)
 
-### 1. Setup Backend
+### 1. Configure Environment
+
+Create `.env` in the repo root (or `backend/.env`) from `.env.example`:
 
 ```bash
-cd backend
-
-# Install dependencies
-npm install
-
-# Setup environment
 cp .env.example .env
-# Edit .env with your PostgreSQL credentials
-
-# Run database migrations
-npx prisma migrate dev --name init
-
-# Generate Prisma client
-npx prisma generate
-
-# Seed the database
-npx prisma db seed
-
-# Start development server
-npm run dev
 ```
 
-### 2. Setup Frontend
+Set your local PostgreSQL connection string and JWT secrets:
+
+```env
+DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/booki?schema=public
+JWT_ACCESS_SECRET=replace-with-long-random-secret
+JWT_REFRESH_SECRET=replace-with-another-long-random-secret
+FRONTEND_URL=http://localhost:5173
+PORT=3000
+```
+
+### 2. Install Dependencies, Push Schema & Seed PostgreSQL
 
 ```bash
-cd frontend
-
-# Install dependencies
+# Install workspace dependencies
 npm install
 
-# Start development server
-npm run dev
+# Generate Prisma Client
+npm run db:generate
+
+# Create tables in your local PostgreSQL database
+npm run db:push
+# (or create a named migration with: npm run db:migrate -- --name init)
+
+# Seed Admin, Employee, Customer, sample books, and default settings
+npm run db:seed
 ```
 
-### 3. Access the Application
+### 3. Run the App
 
-- **Frontend**: http://localhost:5173
-- **Backend API**: http://localhost:3001
+```bash
+# Build frontend & backend and start the server on http://localhost:3000
+npm run build
+npm start
+```
 
-### Default Accounts
+Or run frontend and backend in watch mode separately:
+
+```bash
+# Terminal 1 (Backend API)
+npm run dev --workspace=bookstore-backend
+
+# Terminal 2 (Frontend Vite dev server)
+npm run dev --workspace=bookstore-frontend
+```
+
+### Default Seeded Accounts
 
 | Role | Email | Password |
 |------|-------|----------|
-| Admin | admin@bookstore.com | admin123 |
-| Customer | customer@bookstore.com | customer123 |
+| Admin | admin@booki.com | admin123 |
+| Employee | employee@booki.com | emp123 |
+| Customer | customer@booki.com | cust123 |
 
 ## 🔐 Authentication Flow
 

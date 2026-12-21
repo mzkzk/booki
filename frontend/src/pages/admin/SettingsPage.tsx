@@ -5,18 +5,36 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Settings, Store, Shield, Upload, Trash2, Download, Database, HardDrive, Sun, Moon, ChevronLeft, Loader2, Save } from 'lucide-react';
+import {
+  Settings,
+  Store,
+  Shield,
+  Upload,
+  Trash2,
+  Download,
+  Database,
+  HardDrive,
+  Sun,
+  Moon,
+  ChevronLeft,
+  Loader2,
+  Save,
+  RotateCcw,
+  Languages,
+} from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { useSettings } from '@/context/SettingsContext';
-import api from '@/lib/api';
+import { useThemeLang } from '@/context/ThemeLangContext';
 import { useAuth } from '@/context/AuthContext';
+import api from '@/lib/api';
 
 type TabId = 'store' | 'security';
 
+const DEFAULT_PRIMARY_COLOR = '#7c3aed';
 const THEME_COLORS = [
+  { name: 'purple', value: '#7c3aed' },
   { name: 'blue', value: '#3b82f6' },
   { name: 'emerald', value: '#10b981' },
-  { name: 'purple', value: '#8b5cf6' },
   { name: 'cyan', value: '#06b6d4' },
   { name: 'amber', value: '#f59e0b' },
   { name: 'red', value: '#ef4444' },
@@ -25,11 +43,13 @@ const THEME_COLORS = [
 export function SettingsPage() {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const { refreshSettings } = useSettings();
+  const { refreshSettings, applyThemeColor } = useSettings();
+  const { theme, setThemeMode, language, changeLanguage } = useThemeLang();
+  const { user } = useAuth();
+
   const [activeTab, setActiveTab] = useState<TabId>('store');
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const { user } = useAuth();
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -48,8 +68,9 @@ export function SettingsPage() {
   const [reviewOrders, setReviewOrders] = useState(false);
   const [maintenanceMode, setMaintenanceMode] = useState(false);
 
-  const [themeColor, setThemeColor] = useState('#3b82f6');
-  const [themeMode, setThemeMode] = useState<'dark' | 'light'>('dark');
+  const [themeColor, setThemeColor] = useState(DEFAULT_PRIMARY_COLOR);
+  const [hexInput, setHexInput] = useState(DEFAULT_PRIMARY_COLOR);
+  const [themeModeState, setThemeModeState] = useState<'dark' | 'light'>(theme);
   const [storeLogo, setStoreLogo] = useState('');
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
 
@@ -58,7 +79,12 @@ export function SettingsPage() {
 
   useEffect(() => {
     fetchSettings();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    setThemeModeState(theme);
+  }, [theme]);
 
   const fetchSettings = async () => {
     try {
@@ -74,8 +100,15 @@ export function SettingsPage() {
         setShowProducts(data.showProducts === 'true' || data.showProducts === undefined);
         setReviewOrders(data.reviewOrders === 'true');
         setMaintenanceMode(data.maintenanceMode === 'true');
-        setThemeColor(data.themeColor || '#3b82f6');
-        setThemeMode((data.themeMode as 'light' | 'dark') || 'dark');
+        const loadedColor = data.themeColor || DEFAULT_PRIMARY_COLOR;
+        setThemeColor(loadedColor);
+        setHexInput(loadedColor);
+        const savedLocalTheme = localStorage.getItem('theme');
+        if (savedLocalTheme === 'light' || savedLocalTheme === 'dark') {
+          setThemeModeState(savedLocalTheme);
+        } else {
+          setThemeModeState((data.themeMode as 'light' | 'dark') || 'dark');
+        }
         setStoreLogo(data.storeLogo || '');
       }
     } catch (error) {
@@ -85,18 +118,51 @@ export function SettingsPage() {
     }
   };
 
+  const handleSelectColor = (color: string) => {
+    setThemeColor(color);
+    setHexInput(color);
+    if (/^#[0-9a-fA-F]{6}$/.test(color)) {
+      applyThemeColor(color);
+    }
+  };
+
+  const handleHexInputChange = (value: string) => {
+    const normalized = value.startsWith('#') ? value : `#${value}`;
+    setHexInput(normalized);
+    if (/^#[0-9a-fA-F]{6}$/.test(normalized)) {
+      setThemeColor(normalized);
+      applyThemeColor(normalized);
+    }
+  };
+
+  const handleThemeSwitch = (mode: 'dark' | 'light') => {
+    setThemeModeState(mode);
+    setThemeMode(mode);
+  };
+
   const handleSave = async () => {
     setIsSaving(true);
     try {
+      const validHex = /^#[0-9a-fA-F]{6}$/.test(themeColor) ? themeColor : DEFAULT_PRIMARY_COLOR;
       await api.put('/settings', {
-        storeName, storeEmail, storePhone, currency, timezone,
-        storeActive: String(storeActive), newOrders: String(newOrders),
-        showProducts: String(showProducts), reviewOrders: String(reviewOrders),
-        maintenanceMode: String(maintenanceMode), themeColor, themeMode, storeLogo,
+        storeName,
+        storeEmail,
+        storePhone,
+        currency,
+        timezone,
+        storeActive: String(storeActive),
+        newOrders: String(newOrders),
+        showProducts: String(showProducts),
+        reviewOrders: String(reviewOrders),
+        maintenanceMode: String(maintenanceMode),
+        themeColor: validHex,
+        themeMode: themeModeState,
+        storeLogo,
       });
+      applyThemeColor(validHex);
       await refreshSettings();
       toast({ title: t('toast.success'), description: t('toast.settings_saved'), variant: 'success' });
-    } catch (error) {
+    } catch {
       toast({ title: t('toast.error'), description: t('toast.settings_save_failed'), variant: 'destructive' });
     } finally {
       setIsSaving(false);
@@ -115,11 +181,12 @@ export function SettingsPage() {
       const { data } = await api.post('/upload', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      if (data.imageUrl) {
-        setStoreLogo(data.imageUrl);
+      const uploadedUrl = data.url || data.imageUrl;
+      if (uploadedUrl) {
+        setStoreLogo(uploadedUrl);
         toast({ title: t('toast.success'), description: t('toast.logo_uploaded'), variant: 'success' });
       }
-    } catch (error) {
+    } catch {
       toast({ title: t('toast.error'), description: t('toast.logo_upload_failed'), variant: 'destructive' });
     } finally {
       setIsUploadingLogo(false);
@@ -128,8 +195,8 @@ export function SettingsPage() {
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPassword || newPassword.length < 6) {
-      toast({ title: t('toast.error'), description: t('toast.password_min_length'), variant: 'destructive' });
+    if (!newPassword || newPassword.length < 8) {
+      toast({ title: t('toast.error'), description: t('auth.password_length'), variant: 'destructive' });
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -144,7 +211,7 @@ export function SettingsPage() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-    } catch (error) {
+    } catch {
       toast({ title: t('toast.error'), description: t('toast.password_change_failed'), variant: 'destructive' });
     } finally {
       setIsChangingPassword(false);
@@ -165,7 +232,7 @@ export function SettingsPage() {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
       toast({ title: t('toast.success'), description: t('toast.backup_created'), variant: 'success' });
-    } catch (error) {
+    } catch {
       toast({ title: t('toast.error'), description: t('toast.backup_failed'), variant: 'destructive' });
     } finally {
       setIsBackingUp(false);
@@ -180,12 +247,12 @@ export function SettingsPage() {
 
       if ('caches' in window) {
         const cacheNames = await caches.keys();
-        await Promise.all(cacheNames.map(name => caches.delete(name)));
+        await Promise.all(cacheNames.map((name) => caches.delete(name)));
       }
 
       await refreshSettings();
       toast({ title: t('toast.success'), description: t('toast.cache_cleared'), variant: 'success' });
-    } catch (error) {
+    } catch {
       toast({ title: t('toast.error'), description: t('toast.cache_clear_failed'), variant: 'destructive' });
     } finally {
       setIsClearingCache(false);
@@ -201,9 +268,15 @@ export function SettingsPage() {
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${checked ? 'bg-green-500' : 'bg-slate-700'}`}
+      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
+        checked ? 'bg-green-500' : 'bg-slate-700'
+      }`}
     >
-      <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${checked ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0'}`} />
+      <span
+        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+          checked ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0'
+        }`}
+      />
     </button>
   );
 
@@ -220,35 +293,47 @@ export function SettingsPage() {
   return (
     <AdminLayout>
       <div className="space-y-6">
-
-        <div className="flex flex-col items-end w-full">
+        <div className="flex flex-col items-start w-full">
           <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-extrabold tracking-tight">{t('settings.title')}</h1>
             <div className="h-10 w-10 rounded-lg bg-card border flex items-center justify-center">
-              <Settings className="h-5 w-5 text-muted-foreground" />
+              <Settings className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-extrabold tracking-tight">{t('settings.title')}</h1>
+              <p className="text-sm text-muted-foreground">{t('settings.description')}</p>
             </div>
           </div>
-          <p className="text-sm text-muted-foreground mt-1">{t('settings.description')}</p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-3 p-4 rounded-xl border text-start transition-all duration-200 cursor-pointer ${isActive ? 'bg-blue-600/10 border-blue-500/40 text-blue-500' : 'bg-card/50 border-border/50 hover:bg-muted/30 text-muted-foreground'}`}
+                className={`flex items-center gap-3 p-4 rounded-xl border text-start transition-all duration-200 cursor-pointer ${
+                  isActive
+                    ? 'bg-primary/10 border-primary/40 text-primary'
+                    : 'bg-card/50 border-border/50 hover:bg-muted/30 text-muted-foreground'
+                }`}
               >
-                <div className={`h-10 w-10 rounded-lg flex items-center justify-center shrink-0 ${isActive ? 'bg-blue-600/20' : 'bg-muted/50'}`}>
+                <div
+                  className={`h-10 w-10 rounded-lg flex items-center justify-center shrink-0 ${
+                    isActive ? 'bg-primary/20' : 'bg-muted/50'
+                  }`}
+                >
                   <Icon className="h-5 w-5" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className={`text-sm font-semibold truncate ${isActive ? 'text-blue-500' : 'text-foreground'}`}>{tab.label}</div>
-                  <div className="text-[10px] text-muted-foreground truncate">{tab.desc}</div>
+                  <div className={`text-sm font-semibold truncate ${isActive ? 'text-primary' : 'text-foreground'}`}>
+                    {tab.label}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground truncate">{tab.desc}</div>
                 </div>
-                <ChevronLeft className="h-4 w-4 shrink-0 opacity-50 rtl:rotate-180" />
+                <ChevronLeft className="h-4 w-4 shrink-0 opacity-50 ltr:rotate-180" />
               </button>
             );
           })}
@@ -268,22 +353,22 @@ export function SettingsPage() {
                 </div>
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">{t('settings.phone')}</Label>
-                  <Input value={storePhone} onChange={(e) => setStorePhone(e.target.value)} className="bg-muted/30 text-left rtl:text-right" dir="ltr" />
+                  <Input value={storePhone} onChange={(e) => setStorePhone(e.target.value)} className="bg-muted/30 text-left" dir="ltr" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">{t('settings.email')}</Label>
-                  <Input value={storeEmail} onChange={(e) => setStoreEmail(e.target.value)} className="bg-muted/30 text-left rtl:text-right" dir="ltr" />
+                  <Input value={storeEmail} onChange={(e) => setStoreEmail(e.target.value)} className="bg-muted/30 text-left" dir="ltr" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">{t('settings.currency')}</Label>
                   <select
                     value={currency}
                     onChange={(e) => setCurrency(e.target.value)}
-                    className="w-full h-10 px-3 bg-muted/30 border rounded-md text-sm outline-none focus:ring-1 focus:ring-primary appearance-none cursor-pointer"
+                    className="w-full h-10 px-3 bg-muted/30 border rounded-md text-sm outline-none focus:ring-1 focus:ring-primary cursor-pointer"
                   >
-                    <option value="LYD">LYD - {t('settings.lyd', { defaultValue: 'الدينار الليبي' })}</option>
-                    <option value="USD">USD - {t('settings.usd', { defaultValue: 'الدولار الأمريكي' })}</option>
-                    <option value="EUR">EUR - {t('settings.eur', { defaultValue: 'اليورو' })}</option>
+                    <option value="LYD">LYD - Libyan Dinar</option>
+                    <option value="USD">USD - US Dollar</option>
+                    <option value="EUR">EUR - Euro</option>
                   </select>
                 </div>
                 <div className="space-y-2">
@@ -291,14 +376,14 @@ export function SettingsPage() {
                   <select
                     value={timezone}
                     onChange={(e) => setTimezone(e.target.value)}
-                    className="w-full h-10 px-3 bg-muted/30 border rounded-md text-sm outline-none focus:ring-1 focus:ring-primary appearance-none cursor-pointer"
+                    className="w-full h-10 px-3 bg-muted/30 border rounded-md text-sm outline-none focus:ring-1 focus:ring-primary cursor-pointer"
                   >
-                    <option value="Africa/Tripoli">{t('settings.tz_tripoli', { defaultValue: '(GMT+02:00) طرابلس, ليبيا (LYT)' })}</option>
-                    <option value="Africa/Cairo">{t('settings.tz_cairo', { defaultValue: '(GMT+02:00) القاهرة, مصر' })}</option>
-                    <option value="Asia/Riyadh">{t('settings.tz_riyadh', { defaultValue: '(GMT+03:00) الرياض' })}</option>
+                    <option value="Africa/Tripoli">(GMT+02:00) Tripoli, Libya (LYT)</option>
+                    <option value="Africa/Cairo">(GMT+02:00) Cairo, Egypt</option>
+                    <option value="Asia/Riyadh">(GMT+03:00) Riyadh</option>
                   </select>
                 </div>
-                <Button className="w-full bg-blue-600 hover:bg-blue-700 mt-4" onClick={handleSave} disabled={isSaving}>
+                <Button className="w-full mt-4" onClick={handleSave} disabled={isSaving}>
                   {isSaving ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}
                   {t('settings.save_changes')}
                 </Button>
@@ -357,18 +442,13 @@ export function SettingsPage() {
                 <CardTitle className="text-sm font-medium">{t('settings.appearance')}</CardTitle>
               </CardHeader>
               <CardContent className="pt-6 space-y-6">
-                <div className="flex flex-col items-center gap-4">
+                {/* Logo upload */}
+                <div className="flex flex-col items-center gap-3">
                   <div className="h-24 w-48 bg-muted/30 rounded-xl border border-dashed border-border flex items-center justify-center gap-2 overflow-hidden relative">
                     {storeLogo ? (
-                      <img src={storeLogo.startsWith('http') ? storeLogo : `http://localhost:3001${storeLogo}`} alt={t('settings.store_logo_alt')} className="h-full w-full object-contain" />
+                      <img src={storeLogo} alt={t('settings.store_logo_alt')} className="h-full w-full object-contain" />
                     ) : (
-                      <>
-                        <span className="text-xl font-bold">{t('common.app_name')}</span>
-                        <div className="flex gap-0.5">
-                          <div className="h-6 w-2 bg-blue-500 rounded-sm"></div>
-                          <div className="h-6 w-2 bg-blue-700 rounded-sm"></div>
-                        </div>
-                      </>
+                      <span className="text-xl font-bold">{storeName || t('common.app_name')}</span>
                     )}
                   </div>
                   <div className="relative">
@@ -379,7 +459,7 @@ export function SettingsPage() {
                       onChange={handleLogoUpload}
                       disabled={isUploadingLogo}
                     />
-                    <Button variant="outline" className="text-xs" disabled={isUploadingLogo}>
+                    <Button variant="outline" size="sm" className="text-xs" disabled={isUploadingLogo}>
                       {isUploadingLogo ? <Loader2 className="me-2 h-3.5 w-3.5 animate-spin" /> : <Upload className="me-2 h-3.5 w-3.5" />}
                       {isUploadingLogo ? t('settings.uploading') : t('settings.change_logo')}
                     </Button>
@@ -387,39 +467,119 @@ export function SettingsPage() {
                   <p className="text-[10px] text-muted-foreground">{t('settings.logo_hint')}</p>
                 </div>
 
+                {/* Custom Color Picker + Hex + Live Preview + Presets */}
                 <div className="space-y-3">
-                  <Label className="text-xs text-muted-foreground">{t('settings.primary_color')}</Label>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {THEME_COLORS.map((color) => (
-                      <button
-                        key={color.name}
-                        onClick={() => setThemeColor(color.value)}
-                        className={`h-8 w-8 rounded-full transition-all duration-200 border-2 ${themeColor === color.value ? 'border-white scale-110 shadow-lg' : 'border-transparent hover:scale-105'}`}
-                        style={{ backgroundColor: color.value }}
-                      />
-                    ))}
-                    <button className="h-8 w-8 rounded-full border-2 border-dashed border-muted-foreground/40 flex items-center justify-center text-muted-foreground hover:border-foreground transition-colors">
-                      <span className="text-lg leading-none">+</span>
-                    </button>
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs text-muted-foreground">{t('settings.custom_color')}</Label>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 px-2 text-[11px]"
+                      onClick={() => handleSelectColor(DEFAULT_PRIMARY_COLOR)}
+                    >
+                      <RotateCcw className="h-3 w-3 me-1" />
+                      {t('settings.reset_color')}
+                    </Button>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      aria-label={t('settings.custom_color')}
+                      value={/^#[0-9a-fA-F]{6}$/.test(themeColor) ? themeColor : DEFAULT_PRIMARY_COLOR}
+                      onChange={(e) => handleSelectColor(e.target.value)}
+                      className="h-10 w-12 rounded-md border border-border bg-transparent cursor-pointer p-0.5 shrink-0"
+                    />
+                    <Input
+                      value={hexInput}
+                      onChange={(e) => handleHexInputChange(e.target.value)}
+                      placeholder="#7c3aed"
+                      maxLength={7}
+                      className="font-mono text-sm h-10"
+                      dir="ltr"
+                    />
+                    <div
+                      className="h-10 px-3 rounded-md text-white text-xs font-semibold flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: themeColor }}
+                    >
+                      {t('settings.color_preview')}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] text-muted-foreground">{t('settings.quick_colors')}</span>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {THEME_COLORS.map((color) => (
+                        <button
+                          key={color.name}
+                          type="button"
+                          onClick={() => handleSelectColor(color.value)}
+                          title={color.value}
+                          className={`h-7 w-7 rounded-full transition-all duration-200 border-2 ${
+                            themeColor.toLowerCase() === color.value.toLowerCase()
+                              ? 'border-foreground scale-110 shadow-md'
+                              : 'border-transparent hover:scale-105'
+                          }`}
+                          style={{ backgroundColor: color.value }}
+                        />
+                      ))}
+                    </div>
                   </div>
                 </div>
 
-                <div className="space-y-3">
+                {/* Light / Dark Mode Switcher (syncs immediately with ThemeLangContext + localStorage) */}
+                <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">{t('settings.mode')}</Label>
                   <div className="flex gap-1 bg-muted/50 p-1 rounded-lg">
                     <button
-                      onClick={() => setThemeMode('dark')}
-                      className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md text-xs font-medium transition-all ${themeMode === 'dark' ? 'bg-card shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                      type="button"
+                      onClick={() => handleThemeSwitch('dark')}
+                      className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md text-xs font-medium transition-all ${
+                        themeModeState === 'dark' ? 'bg-card shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
+                      }`}
                     >
                       <Moon className="h-3.5 w-3.5" />
                       {t('common.dark')}
                     </button>
                     <button
-                      onClick={() => setThemeMode('light')}
-                      className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md text-xs font-medium transition-all ${themeMode === 'light' ? 'bg-card shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                      type="button"
+                      onClick={() => handleThemeSwitch('light')}
+                      className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md text-xs font-medium transition-all ${
+                        themeModeState === 'light' ? 'bg-card shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
+                      }`}
                     >
-                      {t('common.light')}
                       <Sun className="h-3.5 w-3.5" />
+                      {t('common.light')}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Display Language Switcher (English / العربية) */}
+                <div className="space-y-2">
+                  <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
+                    <Languages className="h-3.5 w-3.5" />
+                    {t('settings.language')}
+                  </Label>
+                  <p className="text-[11px] text-muted-foreground">{t('settings.language_desc')}</p>
+                  <div className="flex gap-1 bg-muted/50 p-1 rounded-lg">
+                    <button
+                      type="button"
+                      onClick={() => changeLanguage('en')}
+                      className={`flex-1 py-2 rounded-md text-xs font-medium transition-all ${
+                        language === 'en' ? 'bg-card shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      English (LTR)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => changeLanguage('ar')}
+                      className={`flex-1 py-2 rounded-md text-xs font-medium transition-all ${
+                        language === 'ar' ? 'bg-card shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      العربية (RTL)
                     </button>
                   </div>
                 </div>
@@ -441,7 +601,7 @@ export function SettingsPage() {
                     type="password"
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
-                    className="bg-muted/30 text-left rtl:text-right"
+                    className="bg-muted/30"
                     dir="ltr"
                   />
                 </div>
@@ -451,7 +611,7 @@ export function SettingsPage() {
                     type="password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="bg-muted/30 text-left rtl:text-right"
+                    className="bg-muted/30"
                     dir="ltr"
                   />
                 </div>
@@ -461,12 +621,12 @@ export function SettingsPage() {
                     type="password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="bg-muted/30 text-left rtl:text-right"
+                    className="bg-muted/30"
                     dir="ltr"
                   />
                 </div>
                 <div className="pt-4">
-                  <Button type="submit" className="w-full bg-blue-600 hover:bg-blue-700" disabled={isChangingPassword}>
+                  <Button type="submit" className="w-full" disabled={isChangingPassword}>
                     {isChangingPassword ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Shield className="me-2 h-4 w-4" />}
                     {t('settings.update_password')}
                   </Button>
@@ -479,9 +639,7 @@ export function SettingsPage() {
         <div className="grid gap-4 md:grid-cols-3">
           <Card className="border border-border/50 bg-card/50 shadow-sm">
             <CardContent className="p-5 flex items-center justify-between">
-              <div>
-                <span className="text-sm font-medium">{t('settings.system_version')}</span>
-              </div>
+              <span className="text-sm font-medium">{t('settings.system_version')}</span>
               <div className="text-end">
                 <div className="text-2xl font-bold">{t('settings.version_value')}</div>
                 <p className="text-[10px] text-muted-foreground mt-1">{t('settings.latest_version')}</p>
@@ -489,21 +647,23 @@ export function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card className="border border-border/50 bg-card/50 shadow-sm">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-sm font-medium">{t('settings.backup')}</span>
-                <div className="h-8 w-8 rounded-full bg-muted/50 flex items-center justify-center">
-                  <Database className="h-4 w-4 text-muted-foreground" />
+          {user?.role === 'ADMIN' && (
+            <Card className="border border-border/50 bg-card/50 shadow-sm">
+              <CardContent className="p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-sm font-medium">{t('settings.backup')}</span>
+                  <div className="h-8 w-8 rounded-full bg-muted/50 flex items-center justify-center">
+                    <Database className="h-4 w-4 text-muted-foreground" />
+                  </div>
                 </div>
-              </div>
-              <p className="text-[11px] text-muted-foreground mb-4">{t('settings.backup_desc')}</p>
-              <Button variant="outline" className="w-full text-xs" size="sm" onClick={handleBackup} disabled={isBackingUp}>
-                {isBackingUp ? <Loader2 className="me-2 h-3.5 w-3.5 animate-spin" /> : <Download className="me-2 h-3.5 w-3.5" />}
-                {isBackingUp ? t('settings.downloading') : t('settings.create_backup')}
-              </Button>
-            </CardContent>
-          </Card>
+                <p className="text-[11px] text-muted-foreground mb-4">{t('settings.backup_desc')}</p>
+                <Button variant="outline" className="w-full text-xs" size="sm" onClick={handleBackup} disabled={isBackingUp}>
+                  {isBackingUp ? <Loader2 className="me-2 h-3.5 w-3.5 animate-spin" /> : <Download className="me-2 h-3.5 w-3.5" />}
+                  {isBackingUp ? t('settings.downloading') : t('settings.create_backup')}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
 
           <Card className="border border-border/50 bg-card/50 shadow-sm">
             <CardContent className="p-5">
@@ -514,14 +674,19 @@ export function SettingsPage() {
                 </div>
               </div>
               <p className="text-[11px] text-muted-foreground mb-4">{t('settings.clear_cache_desc')}</p>
-              <Button variant="outline" className="w-full text-xs border-red-500/30 text-red-500 hover:bg-red-500/10 hover:text-red-400" size="sm" onClick={handleClearCache} disabled={isClearingCache}>
+              <Button
+                variant="outline"
+                className="w-full text-xs border-red-500/30 text-red-500 hover:bg-red-500/10 hover:text-red-400"
+                size="sm"
+                onClick={handleClearCache}
+                disabled={isClearingCache}
+              >
                 {isClearingCache ? <Loader2 className="me-2 h-3.5 w-3.5 animate-spin" /> : <Trash2 className="me-2 h-3.5 w-3.5" />}
                 {isClearingCache ? t('settings.clearing') : t('settings.clear_cache_now')}
               </Button>
             </CardContent>
           </Card>
         </div>
-
       </div>
     </AdminLayout>
   );

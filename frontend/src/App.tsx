@@ -43,7 +43,7 @@ function AppContent() {
         <Route
           path="/shop"
           element={
-            <ProtectedRoute allowedRoles={['CUSTOMER', 'ADMIN']}>
+            <ProtectedRoute allowedRoles={['CUSTOMER', 'EMPLOYEE', 'ADMIN']}>
               <StoreStatusWrapper>
                 <ShopPage />
               </StoreStatusWrapper>
@@ -53,7 +53,7 @@ function AppContent() {
         <Route
           path="/wallet"
           element={
-            <ProtectedRoute allowedRoles={['CUSTOMER', 'ADMIN']}>
+            <ProtectedRoute allowedRoles={['CUSTOMER', 'EMPLOYEE', 'ADMIN']}>
               <StoreStatusWrapper>
                 <WalletPage />
               </StoreStatusWrapper>
@@ -63,7 +63,7 @@ function AppContent() {
         <Route
           path="/orders"
           element={
-            <ProtectedRoute allowedRoles={['CUSTOMER', 'ADMIN']}>
+            <ProtectedRoute allowedRoles={['CUSTOMER', 'EMPLOYEE', 'ADMIN']}>
               <StoreStatusWrapper>
                 <OrdersPage />
               </StoreStatusWrapper>
@@ -71,11 +71,11 @@ function AppContent() {
           }
         />
 
-        {/* Admin routes */}
+        {/* Admin & Staff routes (permission-scoped for EMPLOYEE) */}
         <Route
           path="/admin/dashboard"
           element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ProtectedRoute allowedRoles={['ADMIN', 'EMPLOYEE']} requiredPermission="view_reports">
               <DashboardPage />
             </ProtectedRoute>
           }
@@ -83,7 +83,7 @@ function AppContent() {
         <Route
           path="/admin/books"
           element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ProtectedRoute allowedRoles={['ADMIN', 'EMPLOYEE']} requiredPermission="manage_books">
               <BooksPage />
             </ProtectedRoute>
           }
@@ -91,7 +91,7 @@ function AppContent() {
         <Route
           path="/admin/orders"
           element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ProtectedRoute allowedRoles={['ADMIN', 'EMPLOYEE']} requiredPermission="manage_orders">
               <OrdersAdminPage />
             </ProtectedRoute>
           }
@@ -99,7 +99,7 @@ function AppContent() {
         <Route
           path="/admin/codes"
           element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ProtectedRoute allowedRoles={['ADMIN', 'EMPLOYEE']} requiredPermission="manage_codes">
               <CodesPage />
             </ProtectedRoute>
           }
@@ -107,7 +107,7 @@ function AppContent() {
         <Route
           path="/admin/wallets"
           element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ProtectedRoute allowedRoles={['ADMIN', 'EMPLOYEE']} requiredPermission="manage_wallets">
               <WalletsPage />
             </ProtectedRoute>
           }
@@ -115,7 +115,7 @@ function AppContent() {
         <Route
           path="/admin/users"
           element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ProtectedRoute allowedRoles={['ADMIN', 'EMPLOYEE']} requiredPermission="manage_users">
               <UsersPage />
             </ProtectedRoute>
           }
@@ -123,7 +123,7 @@ function AppContent() {
         <Route
           path="/admin/reports"
           element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ProtectedRoute allowedRoles={['ADMIN', 'EMPLOYEE']} requiredPermission="view_reports">
               <ReportsPage />
             </ProtectedRoute>
           }
@@ -131,7 +131,7 @@ function AppContent() {
         <Route
           path="/admin/settings"
           element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ProtectedRoute allowedRoles={['ADMIN', 'EMPLOYEE']} requiredPermission="manage_settings">
               <SettingsPage />
             </ProtectedRoute>
           }

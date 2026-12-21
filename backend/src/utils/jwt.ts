@@ -6,6 +6,7 @@ export interface TokenPayload {
   userId: string;
   email: string;
   role: string;
+  permissions?: string[];
 }
 
 export const generateAccessToken = (payload: TokenPayload): string => {
@@ -29,24 +30,30 @@ export const verifyRefreshToken = (token: string): TokenPayload => {
 };
 
 export const setAuthCookies = (res: Response, accessToken: string, refreshToken: string): void => {
-  const isProd = env.NODE_ENV === 'production';
+  const isHttps = res.req?.secure || res.req?.headers?.['x-forwarded-proto'] === 'https';
 
   res.cookie('accessToken', accessToken, {
     httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? 'strict' : 'lax',
+    secure: isHttps,
+    sameSite: isHttps ? 'none' : 'lax',
     maxAge: 15 * 60 * 1000, // 15 minutes
   });
 
   res.cookie('refreshToken', refreshToken, {
     httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? 'strict' : 'lax',
+    secure: isHttps,
+    sameSite: isHttps ? 'none' : 'lax',
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   });
 };
 
 export const clearAuthCookies = (res: Response): void => {
-  res.clearCookie('accessToken');
-  res.clearCookie('refreshToken');
+  const isHttps = res.req?.secure || res.req?.headers?.['x-forwarded-proto'] === 'https';
+  const options = {
+    httpOnly: true,
+    secure: isHttps,
+    sameSite: (isHttps ? 'none' : 'lax') as 'none' | 'lax',
+  };
+  res.clearCookie('accessToken', options);
+  res.clearCookie('refreshToken', options);
 };

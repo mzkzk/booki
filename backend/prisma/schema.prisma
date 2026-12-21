@@ -9,6 +9,7 @@ datasource db {
 
 enum Role {
   ADMIN
+  EMPLOYEE
   CUSTOMER
 }
 
@@ -23,15 +24,25 @@ enum TransactionReason {
   PURCHASE
   REDEEM
   ADMIN_RECHARGE
+  REVIEW_REVERSAL
 }
 
 enum OrderStatus {
   PENDING
-  PURCHASED
+  APPROVED_FOR_PURCHASE
+  AWAITING_SHIPPING
   SHIPPED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  PURCHASED
   COMPLETED
   REFUNDED
   CANCELLED
+}
+
+enum ReviewStatus {
+  OPEN
+  CLOSED
 }
 
 model User {
@@ -41,15 +52,18 @@ model User {
   name      String
   role      Role     @default(CUSTOMER)
   isActive  Boolean  @default(true)
+  permissions String[] @default([])
+  managedById String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  passwordResetCode   String?
+  passwordResetCode    String?
   passwordResetExpires DateTime?
 
-  wallet   Wallet?
-  orders   Order[]
-  cartItems CartItem[]
+  wallet        Wallet?
+  orders        Order[]
+  cartItems     CartItem[]
+  notifications Notification[]
 
   @@map("users")
 }
@@ -67,18 +81,18 @@ model Wallet {
 }
 
 model TransactionHistory {
-  id        String            @id @default(uuid())
-  type      TransactionType
-  reason    TransactionReason
-  amount    Int // In cents
+  id           String            @id @default(uuid())
+  type         TransactionType
+  reason       TransactionReason
+  amount       Int // In cents
   balanceAfter Int
-  description String?
-  createdAt DateTime          @default(now())
+  description  String?
+  createdAt    DateTime          @default(now())
 
   walletId String
   wallet   Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
 
-  orderId String? @unique
+  orderId String?
   order   Order?  @relation(fields: [orderId], references: [id])
 
   redeemCodeId String?
@@ -88,14 +102,14 @@ model TransactionHistory {
 }
 
 model RedeemCode {
-  id          String   @id @default(uuid())
-  code        String   @unique
-  amount      Int      // In cents
-  isUsed      Boolean  @default(false)
-  usedById    String?
-  usedAt      DateTime?
-  createdAt   DateTime @default(now())
-  expiresAt   DateTime?
+  id        String    @id @default(uuid())
+  code      String    @unique
+  amount    Int // In cents
+  isUsed    Boolean   @default(false)
+  usedById  String?
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  expiresAt DateTime?
 
   transactions TransactionHistory[]
 
@@ -107,8 +121,9 @@ model Book {
   title       String
   author      String
   isbn        String   @unique
-  price       Int      // In cents
+  price       Int // In cents
   stock       Int      @default(0)
+  isAvailable Boolean  @default(true)
   description String?
   coverImage  String?
   section     String?
@@ -139,25 +154,31 @@ model CartItem {
 }
 
 model Order {
-  id          String      @id @default(uuid())
-  total       Int         // In cents
-  status      OrderStatus @default(PENDING)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  id            String       @id @default(uuid())
+  total         Int // In cents
+  status        OrderStatus  @default(PENDING)
+  reviewStatus  ReviewStatus @default(OPEN)
+  isCharged     Boolean      @default(false)
+  stockDeducted Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  items             OrderItem[]
-  transactionHistory TransactionHistory?
+  items              OrderItem[]
+  transactionHistory TransactionHistory[]
+  notifications      Notification[]
 
+  @@index([userId])
+  @@index([status])
   @@map("orders")
 }
 
 model OrderItem {
   id        String @id @default(uuid())
   quantity  Int
-  unitPrice Int    // Price at time of purchase (cents)
+  unitPrice Int // Price at time of purchase (cents)
 
   orderId String
   order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
@@ -168,9 +189,28 @@ model OrderItem {
   @@map("order_items")
 }
 
+model Notification {
+  id        String   @id @default(uuid())
+  title     String
+  message   String
+  type      String   @default("ORDER_STATUS")
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  orderId String?
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
 model Setting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+
   @@map("settings")
 }

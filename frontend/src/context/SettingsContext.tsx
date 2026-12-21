@@ -21,40 +21,80 @@ interface SettingsContextType {
   settings: SettingsData | null;
   isLoading: boolean;
   refreshSettings: () => Promise<void>;
+  applyThemeColor: (hex: string) => void;
 }
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
 // Helper to convert HEX to HSL format suitable for Tailwind variables (e.g., "217 91% 60%")
-function hexToHsl(hex: string): string {
-  // Remove #
-  hex = hex.replace(/^#/, '');
-  if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
-  
-  const r = parseInt(hex.substring(0, 2), 16) / 255;
-  const g = parseInt(hex.substring(2, 4), 16) / 255;
-  const b = parseInt(hex.substring(4, 6), 16) / 255;
-  
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  let h = 0, s = 0, l = (max + min) / 2;
-  
+export function hexToHsl(hex: string): string {
+  const cleaned = hex.trim().replace(/^#/, '');
+  const full = cleaned.length === 3 ? cleaned.split('').map((c) => c + c).join('') : cleaned;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) {
+    return '262 83% 58%';
+  }
+
+  const r = parseInt(full.substring(0, 2), 16) / 255;
+  const g = parseInt(full.substring(2, 4), 16) / 255;
+  const b = parseInt(full.substring(4, 6), 16) / 255;
+
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+
   if (max !== min) {
     const d = max - min;
     s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
     switch (max) {
-      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
-      case g: h = (b - r) / d + 2; break;
-      case b: h = (r - g) / d + 4; break;
+      case r:
+        h = (g - b) / d + (g < b ? 6 : 0);
+        break;
+      case g:
+        h = (b - r) / d + 2;
+        break;
+      case b:
+        h = (r - g) / d + 4;
+        break;
     }
     h /= 6;
   }
-  
+
   return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
 }
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<SettingsData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  const applyThemeColor = (hex: string) => {
+    if (!hex) return;
+    const root = document.documentElement;
+    const hsl = hexToHsl(hex);
+    root.style.setProperty('--primary', hsl);
+    root.style.setProperty('--ring', hsl);
+  };
+
+  const applySettingsToDom = (data: SettingsData) => {
+    const root = document.documentElement;
+
+    // Respect the user's explicit localStorage theme choice; only apply server default if none saved
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme !== 'light' && savedTheme !== 'dark') {
+      if (data.themeMode === 'dark') {
+        root.classList.add('dark');
+        root.classList.remove('light');
+      } else {
+        root.classList.add('light');
+        root.classList.remove('dark');
+      }
+    }
+
+    if (data.themeColor) {
+      applyThemeColor(data.themeColor);
+    }
+  };
 
   const fetchSettings = async () => {
     try {
@@ -71,7 +111,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
           showProducts: data.showProducts !== 'false',
           reviewOrders: data.reviewOrders === 'true',
           maintenanceMode: data.maintenanceMode === 'true',
-          themeColor: data.themeColor || '#3b82f6',
+          themeColor: data.themeColor || '#7c3aed',
           themeMode: (data.themeMode as 'light' | 'dark') || 'dark',
           storeLogo: data.storeLogo || '',
         };
@@ -85,33 +125,19 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const applySettingsToDom = (data: SettingsData) => {
-    const root = document.documentElement;
-    
-    // Apply Theme Mode (Dark/Light)
-    if (data.themeMode === 'dark') {
-      root.classList.add('dark');
-      root.classList.remove('light');
-    } else {
-      root.classList.add('light');
-      root.classList.remove('dark');
-    }
-
-    // Apply Theme Color (Primary)
-    if (data.themeColor) {
-      const hsl = hexToHsl(data.themeColor);
-      root.style.setProperty('--primary', hsl);
-      // We also update ring color to match primary
-      root.style.setProperty('--ring', hsl);
-    }
-  };
-
   useEffect(() => {
     fetchSettings();
   }, []);
 
   return (
-    <SettingsContext.Provider value={{ settings, isLoading, refreshSettings: fetchSettings }}>
+    <SettingsContext.Provider
+      value={{
+        settings,
+        isLoading,
+        refreshSettings: fetchSettings,
+        applyThemeColor,
+      }}
+    >
       {children}
     </SettingsContext.Provider>
   );

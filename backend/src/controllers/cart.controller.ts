@@ -81,6 +81,12 @@ export async function updateCartItem(
     const { quantity } = req.body;
     const { id } = req.params;
 
+    const existing = await prisma.cartItem.findUnique({ where: { id } });
+    if (!existing || existing.userId !== req.user!.userId) {
+      res.status(404).json({ error: 'Cart item not found' });
+      return;
+    }
+
     if (quantity <= 0) {
       await prisma.cartItem.delete({
         where: { id },
@@ -107,6 +113,11 @@ export async function removeFromCart(
   next: NextFunction
 ): Promise<void> {
   try {
+    const existing = await prisma.cartItem.findUnique({ where: { id: req.params.id } });
+    if (!existing || existing.userId !== req.user!.userId) {
+      res.status(404).json({ error: 'Cart item not found' });
+      return;
+    }
     await prisma.cartItem.delete({
       where: { id: req.params.id },
     });

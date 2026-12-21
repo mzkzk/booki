@@ -3,7 +3,7 @@ import { createWalletTransaction } from './wallet.service';
 import { generateBatchRedeemCodes } from '../utils/redeemCode';
 
 export async function redeemCode(userId: string, code: string) {
-  return prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx: any) => {
     // Find the code (case-insensitive)
     const redeemCode = await tx.redeemCode.findFirst({
       where: {

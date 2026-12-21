@@ -1,13 +1,14 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-type Theme = 'light' | 'dark';
-type Language = 'en' | 'ar';
+export type Theme = 'light' | 'dark';
+export type Language = 'en' | 'ar';
 
 interface ThemeLangContextType {
   theme: Theme;
   language: Language;
   toggleTheme: () => void;
+  setThemeMode: (mode: Theme) => void;
   changeLanguage: (lang: Language) => void;
 }
 
@@ -17,9 +18,8 @@ export const ThemeLangProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const { i18n } = useTranslation();
 
   const [theme, setTheme] = useState<Theme>(() => {
-    const savedTheme = localStorage.getItem('theme') as Theme;
-    if (savedTheme) return savedTheme;
-    // Check system preference
+    const savedTheme = localStorage.getItem('theme') as Theme | null;
+    if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme;
     if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
       return 'dark';
     }
@@ -27,12 +27,11 @@ export const ThemeLangProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   });
 
   const [language, setLanguage] = useState<Language>(() => {
-    const savedLang = localStorage.getItem('language') as Language;
-    return savedLang || 'en';
+    const savedLang = localStorage.getItem('language') as Language | null;
+    return savedLang === 'ar' || savedLang === 'en' ? savedLang : 'en';
   });
 
   useEffect(() => {
-    // Apply Theme
     const root = window.document.documentElement;
     root.classList.remove('light', 'dark');
     root.classList.add(theme);
@@ -40,7 +39,6 @@ export const ThemeLangProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [theme]);
 
   useEffect(() => {
-    // Apply Language and Direction
     const root = window.document.documentElement;
     root.setAttribute('lang', language);
     root.setAttribute('dir', language === 'ar' ? 'rtl' : 'ltr');
@@ -52,12 +50,16 @@ export const ThemeLangProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setTheme((prevTheme) => (prevTheme === 'light' ? 'dark' : 'light'));
   };
 
+  const setThemeMode = (mode: Theme) => {
+    setTheme(mode);
+  };
+
   const changeLanguage = (lang: Language) => {
     setLanguage(lang);
   };
 
   return (
-    <ThemeLangContext.Provider value={{ theme, language, toggleTheme, changeLanguage }}>
+    <ThemeLangContext.Provider value={{ theme, language, toggleTheme, setThemeMode, changeLanguage }}>
       {children}
     </ThemeLangContext.Provider>
   );

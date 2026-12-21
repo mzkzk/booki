@@ -26,6 +26,14 @@ export const errorHandler = (
   }
 
   // Prisma errors
+  if (err.name === 'PrismaClientInitializationError') {
+    res.status(503).json({ error: 'Database connection unavailable' });
+    return;
+  }
+  if (err.name === 'PrismaClientValidationError') {
+    res.status(400).json({ error: 'Invalid database query parameters' });
+    return;
+  }
   if (err.code?.startsWith('P')) {
     if (err.code === 'P2002') {
       res.status(409).json({ error: 'Resource already exists' });

@@ -1,5 +1,4 @@
-import { prisma } from '../config/database';
-import { TransactionType, TransactionReason, Prisma } from '@prisma/client';
+import { prisma, TransactionType, TransactionReason, Prisma } from '../config/database';
 
 export interface WalletTransactionInput {
   walletId: string;

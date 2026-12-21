@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
@@ -22,7 +23,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-
 import {
   Dialog,
   DialogContent,
@@ -30,17 +30,40 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
-import { RefreshCcw, Loader2, ShoppingCart, Package, Eye, User, Download } from 'lucide-react';
+import {
+  RefreshCcw,
+  Loader2,
+  ShoppingCart,
+  Package,
+  Eye,
+  User,
+  Download,
+  FileSpreadsheet,
+  Search,
+  Lock,
+  Unlock,
+} from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useToast } from '@/hooks/useToast';
-import type { Order } from '@/types';
+import { useAuth } from '@/context/AuthContext';
+import { useThemeLang } from '@/context/ThemeLangContext';
+import { exportWorkbook, type ExportFormat } from '@/lib/export';
+import { ORDER_LIFECYCLE_STEPS, type Order } from '@/types';
 import api from '@/lib/api';
-import * as XLSX from 'xlsx';
 
 export function OrdersAdminPage() {
   const { t } = useTranslation();
+  const { hasPermission } = useAuth();
+  const { language } = useThemeLang();
+  const isRtl = language === 'ar';
+  const canExport = hasPermission('export_data');
+
   const [orders, setOrders] = useState<Order[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const [isLoading, setIsLoading] = useState(true);
+  const [isUpdating, setIsUpdating] = useState(false);
+
   const [refundDialogOpen, setRefundDialogOpen] = useState(false);
   const [refundingOrder, setRefundingOrder] = useState<Order | null>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
@@ -54,13 +77,26 @@ export function OrdersAdminPage() {
   const fetchOrders = async () => {
     try {
       const { data } = await api.get('/orders');
-      setOrders(data);
-    } catch (error) {
+      setOrders(Array.isArray(data) ? data : []);
+    } catch {
       toast({ title: t('toast.error'), description: t('toast.failed_load_orders'), variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
   };
+
+  const filteredOrders = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return orders.filter((order) => {
+      const matchesStatus = statusFilter === 'ALL' || order.status === statusFilter;
+      const matchesQuery =
+        !q ||
+        order.id.toLowerCase().includes(q) ||
+        (order.user?.name || '').toLowerCase().includes(q) ||
+        (order.user?.email || '').toLowerCase().includes(q);
+      return matchesStatus && matchesQuery;
+    });
+  }, [orders, searchQuery, statusFilter]);
 
   const confirmRefund = (order: Order) => {
     setRefundingOrder(order);
@@ -72,12 +108,20 @@ export function OrdersAdminPage() {
     setViewDialogOpen(true);
   };
 
+  const syncOrderInState = (updated: Order) => {
+    setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
+    if (viewOrder && viewOrder.id === updated.id) {
+      setViewOrder(updated);
+    }
+  };
+
   const handleRefund = async () => {
     if (!refundingOrder) return;
+    setIsUpdating(true);
     try {
       await api.post(`/orders/${refundingOrder.id}/refund`);
       toast({ title: t('toast.success'), description: t('toast.order_refunded'), variant: 'success' });
-      fetchOrders();
+      await fetchOrders();
     } catch (error: any) {
       toast({
         title: t('toast.error'),
@@ -85,84 +129,214 @@ export function OrdersAdminPage() {
         variant: 'destructive',
       });
     } finally {
+      setIsUpdating(false);
       setRefundDialogOpen(false);
       setRefundingOrder(null);
     }
   };
 
   const handleUpdateStatus = async (orderId: string, status: string) => {
+    setIsUpdating(true);
     try {
       const { data } = await api.put(`/orders/${orderId}/status`, { status });
       toast({ title: t('toast.success'), description: t('toast.order_updated'), variant: 'success' });
-      fetchOrders();
-      // Update the view modal if it's showing this order
-      if (viewOrder && viewOrder.id === orderId) {
-        setViewOrder(data);
-      }
+      syncOrderInState(data);
     } catch (error: any) {
       toast({
         title: t('toast.error'),
         description: error.response?.data?.error || t('toast.error'),
         variant: 'destructive',
       });
+    } finally {
+      setIsUpdating(false);
     }
   };
+
+  const handleCloseReview = async (orderId: string) => {
+    setIsUpdating(true);
+    try {
+      const { data } = await api.post(`/orders/${orderId}/review/close`);
+      toast({
+        title: t('toast.success'),
+        description: t('orders.review_closed_success'),
+        variant: 'success',
+      });
+      syncOrderInState(data);
+    } catch (error: any) {
+      toast({
+        title: t('toast.error'),
+        description: error.response?.data?.error || t('toast.error'),
+        variant: 'destructive',
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleReopenReview = async (orderId: string) => {
+    setIsUpdating(true);
+    try {
+      const { data } = await api.post(`/orders/${orderId}/review/reopen`);
+      toast({
+        title: t('toast.success'),
+        description: t('orders.review_reopened_success'),
+        variant: 'success',
+      });
+      syncOrderInState(data);
+    } catch (error: any) {
+      toast({
+        title: t('toast.error'),
+        description: error.response?.data?.error || t('toast.error'),
+        variant: 'destructive',
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const getStatusLabel = (status: string) =>
+    t(`orders.status_${status.toLowerCase()}`, { defaultValue: status });
 
   const getStatusBadge = (status: string) => {
+    const label = getStatusLabel(status);
     switch (status) {
-      case 'PURCHASED':
-        return <Badge variant="success" className="bg-green-600 hover:bg-green-700">{t('orders.status_purchased')}</Badge>;
-      case 'SHIPPED':
-        return <Badge variant="default" className="bg-blue-600 hover:bg-blue-700">{t('orders.status_shipped')}</Badge>;
-      case 'COMPLETED':
-        return <Badge variant="success">{t('orders.status_completed')}</Badge>;
-      case 'REFUNDED':
-        return <Badge variant="warning">{t('orders.status_refunded')}</Badge>;
       case 'PENDING':
-        return <Badge variant="default">{t('orders.status_pending')}</Badge>;
+        return <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">{label}</Badge>;
+      case 'APPROVED_FOR_PURCHASE':
+        return <Badge className="bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30">{label}</Badge>;
+      case 'AWAITING_SHIPPING':
+        return <Badge className="bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30">{label}</Badge>;
+      case 'SHIPPED':
+        return <Badge className="bg-blue-600 text-white hover:bg-blue-700">{label}</Badge>;
+      case 'OUT_FOR_DELIVERY':
+        return <Badge className="bg-purple-600 text-white hover:bg-purple-700">{label}</Badge>;
+      case 'DELIVERED':
+      case 'COMPLETED':
+        return <Badge className="bg-emerald-600 text-white hover:bg-emerald-700">{label}</Badge>;
+      case 'PURCHASED':
+        return <Badge className="bg-teal-600 text-white hover:bg-teal-700">{label}</Badge>;
+      case 'REFUNDED':
+        return <Badge variant="warning">{label}</Badge>;
       case 'CANCELLED':
-        return <Badge variant="destructive">{t('orders.status_cancelled')}</Badge>;
+        return <Badge variant="destructive">{label}</Badge>;
       default:
-        return <Badge>{status}</Badge>;
+        return <Badge>{label}</Badge>;
     }
   };
 
-  const exportToXLSX = () => {
-    const data = orders.map((order) => ({
-      [t('orders.order_id')]: order.id.slice(0, 8).toUpperCase(),
-      [t('orders.customer')]: order.user?.name || '',
-      [t('auth.email')]: order.user?.email || '',
-      [t('orders.items')]: order.items.map((item) => `${item.quantity}x ${item.book.title}`).join(', '),
-      [t('orders.total')]: order.total / 100,
-      [t('orders.status')]: t(`orders.status_${order.status.toLowerCase()}`),
-      [t('orders.date')]: formatDate(order.createdAt),
-    }));
+  const handleExport = (format: ExportFormat) => {
+    if (!canExport) {
+      toast({ title: t('toast.error'), description: t('export.no_permission'), variant: 'destructive' });
+      return;
+    }
 
-    const ws = XLSX.utils.json_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Orders');
-    XLSX.writeFile(wb, `orders-${new Date().toISOString().split('T')[0]}.xlsx`);
+    const headers = [
+      t('orders.order_id'),
+      t('orders.customer'),
+      t('auth.email'),
+      t('orders.items'),
+      t('orders.total'),
+      t('orders.status'),
+      t('orders.review_open') + ' / ' + t('orders.review_closed'),
+      t('wallet.amount'),
+      t('orders.date'),
+    ];
+
+    const rows = filteredOrders.map((order) => [
+      order.id.slice(0, 8).toUpperCase(),
+      order.user?.name || '',
+      order.user?.email || '',
+      order.items.map((item) => `${item.quantity}x ${item.book.title}`).join(', '),
+      Number((order.total / 100).toFixed(2)),
+      getStatusLabel(order.status),
+      order.reviewStatus === 'CLOSED' ? t('orders.review_closed') : t('orders.review_open'),
+      order.isCharged ? t('orders.ledger_charged') : t('orders.ledger_pending'),
+      formatDate(order.createdAt),
+    ]);
+
+    exportWorkbook({
+      filenameBase: 'orders',
+      format,
+      isRtl,
+      sheets: [
+        {
+          name: t('export.orders_sheet'),
+          headers,
+          rows,
+        },
+        {
+          name: t('export.summary_sheet'),
+          headers: [t('export.metric'), t('export.value')],
+          rows: [
+            [t('reports.totalOrders'), filteredOrders.length],
+            [t('orders.status_pending'), filteredOrders.filter((o) => o.status === 'PENDING').length],
+            [t('orders.status_delivered'), filteredOrders.filter((o) => ['DELIVERED', 'COMPLETED'].includes(o.status)).length],
+            [
+              t('reports.totalSales'),
+              Number((filteredOrders.reduce((s, o) => s + (o.isCharged ? o.total : 0), 0) / 100).toFixed(2)),
+            ],
+          ],
+        },
+      ],
+    });
     toast({ title: t('toast.success'), description: t('toast.export_success'), variant: 'success' });
   };
 
   return (
     <AdminLayout>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-4xl md:text-[42px] font-extrabold tracking-tight mb-2">{t('orders.title')}</h1>
+            <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-1">{t('orders.title')}</h1>
             <p className="text-muted-foreground">{t('orders.description')}</p>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={exportToXLSX}>
-              <Download className="mr-2 h-4 w-4" />
-              {t('common.export')}
-            </Button>
-            <Button variant="outline" onClick={fetchOrders}>
-              <RefreshCcw className="mr-2 h-4 w-4" />
+          <div className="flex flex-wrap gap-2">
+            {canExport && (
+              <>
+                <Button variant="outline" size="sm" onClick={() => handleExport('xlsx')}>
+                  <FileSpreadsheet className="me-2 h-4 w-4 text-emerald-500" />
+                  {t('export.excel_short')}
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => handleExport('csv')}>
+                  <Download className="me-2 h-4 w-4" />
+                  {t('export.csv_short')}
+                </Button>
+              </>
+            )}
+            <Button variant="outline" size="sm" onClick={fetchOrders}>
+              <RefreshCcw className="me-2 h-4 w-4" />
               {t('common.refresh')}
             </Button>
           </div>
+        </div>
+
+        {/* Filters */}
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder={t('orders.search')}
+              className="ps-10"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="h-10 px-3 rounded-md border bg-card text-sm min-w-[200px]"
+          >
+            <option value="ALL">{t('codes.all_statuses')}</option>
+            {ORDER_LIFECYCLE_STEPS.map((st) => (
+              <option key={st} value={st}>
+                {getStatusLabel(st)}
+              </option>
+            ))}
+            <option value="PURCHASED">{getStatusLabel('PURCHASED')}</option>
+            <option value="COMPLETED">{getStatusLabel('COMPLETED')}</option>
+            <option value="REFUNDED">{getStatusLabel('REFUNDED')}</option>
+            <option value="CANCELLED">{getStatusLabel('CANCELLED')}</option>
+          </select>
         </div>
 
         <Card>
@@ -171,7 +345,7 @@ export function OrdersAdminPage() {
               <div className="flex justify-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
-            ) : orders.length === 0 ? (
+            ) : filteredOrders.length === 0 ? (
               <div className="text-center py-12">
                 <ShoppingCart className="h-12 w-12 mx-auto mb-2 text-muted-foreground opacity-20" />
                 <p className="text-muted-foreground">{t('orders.no_orders')}</p>
@@ -191,49 +365,91 @@ export function OrdersAdminPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {orders.map((order) => (
-                      <TableRow key={order.id}>
-                        <TableCell className="font-mono text-sm text-start">
-                          #{order.id.slice(0, 8).toUpperCase()}
-                        </TableCell>
-                        <TableCell className="text-start">
-                          <div>
-                            <p className="font-medium text-sm">{order.user?.name}</p>
-                            <p className="text-xs text-muted-foreground">{order.user?.email}</p>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-start">
-                          <div className="text-sm">
-                            {order.items.map((item, i) => (
-                              <div key={item.id}>
-                                {item.quantity}x {item.book.title}
-                                {i < order.items.length - 1 && ', '}
-                              </div>
-                            ))}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-end font-bold">
-                          {formatCurrency(order.total)}
-                        </TableCell>
-                        <TableCell className="text-center">{getStatusBadge(order.status)}</TableCell>
-                        <TableCell className="text-sm whitespace-nowrap text-center">
-                          {formatDate(order.createdAt)}
-                        </TableCell>
-                        <TableCell className="text-end">
-                          <div className="flex items-center justify-end gap-2">
-                            <Button
-                              variant="outline"
-                              size="icon"
-                              onClick={() => openViewModal(order)}
+                    {filteredOrders.map((order) => {
+                      const isClosed = order.reviewStatus === 'CLOSED';
+                      const isTerminal = order.status === 'CANCELLED' || order.status === 'REFUNDED';
+                      return (
+                        <TableRow key={order.id}>
+                          <TableCell className="font-mono text-sm text-start">
+                            #{order.id.slice(0, 8).toUpperCase()}
+                          </TableCell>
+                          <TableCell className="text-start">
+                            <div>
+                              <p className="font-medium text-sm">{order.user?.name}</p>
+                              <p className="text-xs text-muted-foreground">{order.user?.email}</p>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-start">
+                            <div className="text-sm max-w-[240px] truncate">
+                              {order.items.map((item, i) => (
+                                <span key={item.id}>
+                                  {item.quantity}x {item.book.title}
+                                  {i < order.items.length - 1 ? ', ' : ''}
+                                </span>
+                              ))}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-end font-bold">
+                            <div>{formatCurrency(order.total)}</div>
+                            <span
+                              className={`text-[10px] font-medium ${
+                                order.isCharged ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
+                              }`}
                             >
-                              <Eye className="h-4 w-4" />
-                            </Button>
-
-
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                              {order.isCharged ? t('orders.ledger_charged') : t('orders.ledger_pending')}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <div className="flex flex-col items-center gap-1">
+                              {getStatusBadge(order.status)}
+                              <span className="text-[10px] text-muted-foreground">
+                                {isClosed ? t('orders.review_closed') : t('orders.review_open')}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-sm whitespace-nowrap text-center">
+                            {formatDate(order.createdAt)}
+                          </TableCell>
+                          <TableCell className="text-end">
+                            <div className="flex items-center justify-end gap-1.5">
+                              {!isTerminal && (
+                                isClosed ? (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={isUpdating}
+                                    onClick={() => handleReopenReview(order.id)}
+                                    className="h-8 text-xs border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 whitespace-nowrap"
+                                  >
+                                    <Unlock className="h-3.5 w-3.5 me-1" />
+                                    {t('orders.reopen_review')}
+                                  </Button>
+                                ) : (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={isUpdating}
+                                    onClick={() => handleCloseReview(order.id)}
+                                    className="h-8 text-xs border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 whitespace-nowrap"
+                                  >
+                                    <Lock className="h-3.5 w-3.5 me-1" />
+                                    {t('orders.close_review')}
+                                  </Button>
+                                )
+                              )}
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => openViewModal(order)}
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
@@ -247,9 +463,7 @@ export function OrdersAdminPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('orders.refund_confirm_title')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('orders.refund_confirm_desc')}
-            </AlertDialogDescription>
+            <AlertDialogDescription>{t('orders.refund_confirm_desc')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
@@ -264,79 +478,89 @@ export function OrdersAdminPage() {
       <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="flex items-center justify-between">
-              <span>{t('orders.order_details')} #{viewOrder?.id.slice(0, 8).toUpperCase()}</span>
+            <DialogTitle className="flex items-center justify-between gap-3">
+              <span>
+                {t('orders.order_details')} #{viewOrder?.id.slice(0, 8).toUpperCase()}
+              </span>
               {viewOrder && getStatusBadge(viewOrder.status)}
             </DialogTitle>
           </DialogHeader>
-          
+
           {viewOrder && (
-            <div className="space-y-8 mt-4">
-              <div className="grid md:grid-cols-2 gap-6">
+            <div className="space-y-6 mt-2">
+              <div className="grid md:grid-cols-2 gap-4">
                 {/* Customer Info */}
-                <div className="space-y-4 bg-muted/30 p-4 rounded-lg border">
-                  <h3 className="font-semibold text-lg flex items-center gap-2">
-                    <User className="h-5 w-5 text-primary" />
+                <div className="space-y-3 bg-muted/30 p-4 rounded-lg border">
+                  <h3 className="font-semibold text-base flex items-center gap-2">
+                    <User className="h-4 w-4 text-primary" />
                     {t('orders.customer')}
                   </h3>
-                  <div className="space-y-2 text-sm">
-                    <p><span className="text-muted-foreground">{t('auth.fullName')}:</span> <span className="font-medium">{viewOrder.user?.name}</span></p>
-                    <p><span className="text-muted-foreground">{t('auth.email')}:</span> <span className="font-medium">{viewOrder.user?.email}</span></p>
-                    <p><span className="text-muted-foreground">{t('orders.date')}:</span> <span className="font-medium">{formatDate(viewOrder.createdAt)}</span></p>
+                  <div className="space-y-1.5 text-sm">
+                    <p>
+                      <span className="text-muted-foreground">{t('auth.fullName')}:</span>{' '}
+                      <span className="font-medium">{viewOrder.user?.name}</span>
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground">{t('auth.email')}:</span>{' '}
+                      <span className="font-medium">{viewOrder.user?.email}</span>
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground">{t('orders.date')}:</span>{' '}
+                      <span className="font-medium">{formatDate(viewOrder.createdAt)}</span>
+                    </p>
+                    <div className="flex items-center gap-2 pt-2">
+                      <Badge variant="outline">
+                        {viewOrder.reviewStatus === 'CLOSED' ? t('orders.review_closed') : t('orders.review_open')}
+                      </Badge>
+                      <Badge variant="outline" className={viewOrder.isCharged ? 'text-emerald-600' : 'text-amber-600'}>
+                        {viewOrder.isCharged ? t('orders.ledger_charged') : t('orders.ledger_pending')}
+                      </Badge>
+                    </div>
                   </div>
                 </div>
 
-                {/* Status Controls */}
-                <div className="space-y-4 bg-muted/30 p-4 rounded-lg border">
-                  <h3 className="font-semibold text-lg flex items-center gap-2">
-                    <Package className="h-5 w-5 text-primary" />
-                    {t('orders.status')}
+                {/* Review State Controls */}
+                <div className="space-y-3 bg-muted/30 p-4 rounded-lg border">
+                  <h3 className="font-semibold text-base flex items-center gap-2">
+                    <Lock className="h-4 w-4 text-primary" />
+                    {t('orders.change_status')}
                   </h3>
                   <div className="flex flex-wrap gap-2">
-                    <Button 
-                      variant={viewOrder.status === 'PENDING' ? 'default' : 'outline'} 
-                      size="sm" 
-                      onClick={() => handleUpdateStatus(viewOrder.id, 'PENDING')}
+                    <Button
+                      size="sm"
+                      disabled={isUpdating || viewOrder.status === 'CANCELLED' || viewOrder.status === 'REFUNDED'}
+                      onClick={() => handleCloseReview(viewOrder.id)}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white"
                     >
-                      {t('orders.status_pending')}
+                      <Lock className="h-3.5 w-3.5 me-1.5" />
+                      {t('orders.close_review')}
                     </Button>
-                    <Button 
-                      variant={viewOrder.status === 'PURCHASED' ? 'default' : 'outline'} 
-                      size="sm" 
-                      onClick={() => handleUpdateStatus(viewOrder.id, 'PURCHASED')}
-                      className={viewOrder.status === 'PURCHASED' ? 'bg-green-600 hover:bg-green-700' : ''}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={isUpdating || viewOrder.status === 'CANCELLED' || viewOrder.status === 'REFUNDED'}
+                      onClick={() => handleReopenReview(viewOrder.id)}
+                      className="border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10"
                     >
-                      {t('orders.status_purchased')}
-                    </Button>
-                    <Button 
-                      variant={viewOrder.status === 'SHIPPED' ? 'default' : 'outline'} 
-                      size="sm" 
-                      onClick={() => handleUpdateStatus(viewOrder.id, 'SHIPPED')}
-                      className={viewOrder.status === 'SHIPPED' ? 'bg-blue-600 hover:bg-blue-700' : ''}
-                    >
-                      {t('orders.status_shipped')}
-                    </Button>
-                    <Button 
-                      variant={viewOrder.status === 'COMPLETED' ? 'default' : 'outline'} 
-                      size="sm" 
-                      onClick={() => handleUpdateStatus(viewOrder.id, 'COMPLETED')}
-                    >
-                      {t('orders.status_completed')}
+                      <Unlock className="h-3.5 w-3.5 me-1.5" />
+                      {t('orders.reopen_review')}
                     </Button>
                   </div>
-                  <Separator className="my-2" />
+                  <Separator />
                   <div className="flex flex-wrap gap-2">
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={isUpdating}
                       onClick={() => handleUpdateStatus(viewOrder.id, 'CANCELLED')}
                       className="text-destructive hover:bg-destructive/10"
                     >
                       {t('orders.status_cancelled')}
                     </Button>
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={isUpdating || !viewOrder.isCharged}
                       onClick={() => {
                         setViewDialogOpen(false);
                         confirmRefund(viewOrder);
@@ -349,10 +573,33 @@ export function OrdersAdminPage() {
                 </div>
               </div>
 
+              {/* 6-Step Lifecycle Status Controls */}
+              <div className="space-y-3 bg-muted/30 p-4 rounded-lg border">
+                <h3 className="font-semibold text-base flex items-center gap-2">
+                  <Package className="h-4 w-4 text-primary" />
+                  {t('orders.status')}
+                </h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {ORDER_LIFECYCLE_STEPS.map((st, idx) => (
+                    <Button
+                      key={st}
+                      variant={viewOrder.status === st ? 'default' : 'outline'}
+                      size="sm"
+                      disabled={isUpdating}
+                      onClick={() => handleUpdateStatus(viewOrder.id, st)}
+                      className="justify-start h-auto py-2 px-3 text-start"
+                    >
+                      <span className="font-mono text-xs opacity-70 me-1.5">{idx + 1}.</span>
+                      <span className="text-xs leading-tight">{getStatusLabel(st)}</span>
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
               {/* Order Items */}
               <div>
-                <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
-                  <ShoppingCart className="h-5 w-5 text-primary" />
+                <h3 className="font-semibold text-base mb-3 flex items-center gap-2">
+                  <ShoppingCart className="h-4 w-4 text-primary" />
                   {t('orders.items')}
                 </h3>
                 <div className="rounded-lg border overflow-hidden">
@@ -366,7 +613,7 @@ export function OrdersAdminPage() {
                     </TableHeader>
                     <TableBody>
                       {viewOrder.items.map((item) => (
-                          <TableRow key={item.id}>
+                        <TableRow key={item.id}>
                           <TableCell className="text-start">
                             <p className="font-medium">{item.book.title}</p>
                             <p className="text-xs text-muted-foreground">{item.book.author}</p>

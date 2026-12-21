@@ -1,0 +1,24 @@
+{
+  "name": "booki-app",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=bookstore-frontend && npm run build --workspace=bookstore-backend",
+    "dev": "node -e \"const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('frontend/dist/index.html'))cp.execSync('npm run build --workspace=bookstore-frontend',{stdio:'inherit'});if(!fs.existsSync('backend/dist/index.js'))cp.execSync('npm run build --workspace=bookstore-backend',{stdio:'inherit'});\" && node backend/dist/index.js",
+    "start": "node backend/dist/index.js",
+    "lint": "npm run build --workspace=bookstore-backend && npm run typecheck --workspace=bookstore-frontend",
+    "db:generate": "npm run db:generate --workspace=bookstore-backend",
+    "db:migrate": "npm run db:migrate --workspace=bookstore-backend",
+    "db:push": "npm run db:push --workspace=bookstore-backend",
+    "db:seed": "npm run db:seed --workspace=bookstore-backend",
+    "db:studio": "npm run db:studio --workspace=bookstore-backend"
+  },
+  "dependencies": {
+    "@prisma/client": "6",
+    "prisma": "6"
+  }
+}

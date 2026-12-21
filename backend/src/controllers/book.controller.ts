@@ -1,13 +1,18 @@
 import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../config/database';
+import { AuthenticatedRequest, hasPermission } from '../middleware/auth';
 
 export async function getBooks(
-  _req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction
 ): Promise<void> {
   try {
+    const canManageBooks = hasPermission(req.user, 'manage_books');
+    const includeUnavailable = canManageBooks && req.query.all !== 'false';
+
     const books = await prisma.book.findMany({
+      where: includeUnavailable ? undefined : { isAvailable: true },
       orderBy: { createdAt: 'desc' },
     });
     res.json(books);
@@ -17,7 +22,7 @@ export async function getBooks(
 }
 
 export async function getBookById(
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction
 ): Promise<void> {
@@ -27,6 +32,12 @@ export async function getBookById(
     });
 
     if (!book) {
+      res.status(404).json({ error: 'Book not found' });
+      return;
+    }
+
+    const canManageBooks = hasPermission(req.user, 'manage_books');
+    if (book.isAvailable === false && !canManageBooks) {
       res.status(404).json({ error: 'Book not found' });
       return;
     }
@@ -43,8 +54,12 @@ export async function createBook(
   next: NextFunction
 ): Promise<void> {
   try {
+    const data = {
+      ...req.body,
+      isAvailable: req.body.isAvailable !== undefined ? Boolean(req.body.isAvailable) : true,
+    };
     const book = await prisma.book.create({
-      data: req.body,
+      data,
     });
     res.status(201).json(book);
   } catch (error) {
@@ -68,6 +83,30 @@ export async function updateBook(
   }
 }
 
+export async function updateBookAvailability(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const existing = await prisma.book.findUnique({
+      where: { id: req.params.id },
+    });
+    if (!existing) {
+      res.status(404).json({ error: 'Book not found' });
+      return;
+    }
+
+    const book = await prisma.book.update({
+      where: { id: req.params.id },
+      data: { isAvailable: Boolean(req.body.isAvailable) },
+    });
+    res.json(book);
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function deleteBook(
   req: Request,
   res: Response,
@@ -84,13 +123,14 @@ export async function deleteBook(
 }
 
 export async function getShopStats(
-  _req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction
 ): Promise<void> {
   try {
+    const canManageBooks = hasPermission(req.user, 'manage_books');
     const [totalBooks, totalUsers] = await Promise.all([
-      prisma.book.count(),
+      prisma.book.count(canManageBooks ? undefined : { where: { isAvailable: true } }),
       prisma.wallet.count(),
     ]);
     res.json({ totalBooks, totalUsers });

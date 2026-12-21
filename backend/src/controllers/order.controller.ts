@@ -1,4 +1,4 @@
-import { Request, Response, NextFunction } from 'express';
+import { Response, NextFunction } from 'express';
 import { AuthenticatedRequest } from '../middleware/auth';
 import {
   createOrder,
@@ -6,6 +6,8 @@ import {
   getUserOrders,
   getAllOrders,
   updateOrderStatus,
+  closeOrderReview,
+  reopenOrderReview,
   getUserCart,
 } from '../services/order.service';
 
@@ -70,6 +72,32 @@ export async function updateStatus(
   try {
     const { status } = req.body;
     const order = await updateOrderStatus(req.params.id, status);
+    res.json(order);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function closeReview(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const order = await closeOrderReview(req.params.id);
+    res.json(order);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function reopenReview(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const order = await reopenOrderReview(req.params.id);
     res.json(order);
   } catch (error) {
     next(error);

@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { ALL_PERMISSIONS } from '../config/database';
+
+const permissionEnum = z.enum(ALL_PERMISSIONS as unknown as [string, ...string[]]);
 
 // Auth validators
 export const registerSchema = z.object({
@@ -25,7 +28,16 @@ export const adminCreateUserSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
   name: z.string().min(2, 'Name must be at least 2 characters'),
-  role: z.enum(['CUSTOMER', 'ADMIN']).default('CUSTOMER'),
+  role: z.enum(['CUSTOMER', 'EMPLOYEE', 'ADMIN']).default('CUSTOMER'),
+  permissions: z.array(permissionEnum).optional().default([]),
+});
+
+export const adminUpdateUserSchema = z.object({
+  name: z.string().min(2).optional(),
+  email: z.string().email().optional(),
+  password: z.string().min(8).optional(),
+  role: z.enum(['CUSTOMER', 'EMPLOYEE', 'ADMIN']).optional(),
+  permissions: z.array(permissionEnum).optional(),
 });
 
 // Book validators
@@ -35,6 +47,7 @@ export const createBookSchema = z.object({
   isbn: z.string().min(1, 'ISBN is required'),
   price: z.number().int().positive('Price must be a positive integer (in cents)'),
   stock: z.number().int().nonnegative('Stock cannot be negative'),
+  isAvailable: z.boolean().optional().default(true),
   description: z.string().optional(),
   coverImage: z.string().optional().or(z.literal('')),
   section: z.string().optional().or(z.literal('')),
@@ -42,6 +55,10 @@ export const createBookSchema = z.object({
 });
 
 export const updateBookSchema = createBookSchema.partial();
+
+export const updateBookAvailabilitySchema = z.object({
+  isAvailable: z.boolean(),
+});
 
 // Wallet validators
 export const redeemCodeSchema = z.object({
@@ -69,6 +86,21 @@ export const addToCartSchema = z.object({
 // Order validators
 export const createOrderSchema = z.object({
   cartItemIds: z.array(z.string().uuid()).min(1, 'At least one cart item is required'),
+});
+
+export const updateOrderStatusSchema = z.object({
+  status: z.enum([
+    'PENDING',
+    'APPROVED_FOR_PURCHASE',
+    'AWAITING_SHIPPING',
+    'SHIPPED',
+    'OUT_FOR_DELIVERY',
+    'DELIVERED',
+    'PURCHASED',
+    'COMPLETED',
+    'REFUNDED',
+    'CANCELLED',
+  ]),
 });
 
 // Redeem code generation

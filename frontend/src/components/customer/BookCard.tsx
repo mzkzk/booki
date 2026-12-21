@@ -57,7 +57,8 @@ export function BookCard({ book, onAddToCart }: BookCardProps) {
             )}
 
             <button
-              className="absolute top-2 right-2 h-8 w-8 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center transition-colors hover:bg-black/60"
+              type="button"
+              className="absolute top-2 end-2 h-8 w-8 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center transition-colors hover:bg-black/60"
               onClick={(e) => {
                 e.stopPropagation();
                 setIsFavorited(!isFavorited);
@@ -80,11 +81,13 @@ export function BookCard({ book, onAddToCart }: BookCardProps) {
 
           <div className="flex items-center justify-between mt-3">
             <span className="text-lg font-bold text-primary">{formatCurrency(book.price)}</span>
-            {!outOfStock && (
+            {!outOfStock ? (
               <span className="flex items-center gap-1 text-xs text-green-500 font-medium">
                 <BadgeCheck className="h-4 w-4" />
-                In Stock
+                {t('book.in_stock')}
               </span>
+            ) : (
+              <span className="text-xs text-destructive font-medium">{t('book.out_of_stock')}</span>
             )}
           </div>
 
@@ -95,12 +98,12 @@ export function BookCard({ book, onAddToCart }: BookCardProps) {
           >
             {added ? (
               <>
-                <Check className="mr-2 h-4 w-4" />
+                <Check className="me-2 h-4 w-4" />
                 {t('book.added')}
               </>
             ) : (
               <>
-                <ShoppingCart className="mr-2 h-4 w-4" />
+                <ShoppingCart className="me-2 h-4 w-4" />
                 {t('book.add_to_cart')}
               </>
             )}
@@ -154,22 +157,30 @@ export function BookCard({ book, onAddToCart }: BookCardProps) {
 
                 <div className="grid grid-cols-2 gap-y-4 gap-x-6 text-sm bg-accent/30 p-5 rounded-xl border border-border/50">
                   <div>
-                    <span className="text-muted-foreground block mb-1 text-xs uppercase tracking-wider font-semibold">ISBN</span>
+                    <span className="text-muted-foreground block mb-1 text-xs uppercase tracking-wider font-semibold">
+                      {t('book.isbn')}
+                    </span>
                     <span className="font-medium text-foreground">{book.isbn}</span>
                   </div>
                   <div>
-                    <span className="text-muted-foreground block mb-1 text-xs uppercase tracking-wider font-semibold">{t('books.stock')}</span>
+                    <span className="text-muted-foreground block mb-1 text-xs uppercase tracking-wider font-semibold">
+                      {t('books.stock')}
+                    </span>
                     <span className="font-medium text-foreground">{book.stock}</span>
                   </div>
                   {book.section && (
                     <div>
-                      <span className="text-muted-foreground block mb-1 text-xs uppercase tracking-wider font-semibold">{t('books.section')}</span>
+                      <span className="text-muted-foreground block mb-1 text-xs uppercase tracking-wider font-semibold">
+                        {t('books.section')}
+                      </span>
                       <span className="font-medium text-foreground">{book.section}</span>
                     </div>
                   )}
                   {book.category && (
                     <div>
-                      <span className="text-muted-foreground block mb-1 text-xs uppercase tracking-wider font-semibold">{t('books.category')}</span>
+                      <span className="text-muted-foreground block mb-1 text-xs uppercase tracking-wider font-semibold">
+                        {t('books.category')}
+                      </span>
                       <span className="font-medium text-foreground">{book.category}</span>
                     </div>
                   )}
@@ -185,12 +196,12 @@ export function BookCard({ book, onAddToCart }: BookCardProps) {
                 >
                   {added ? (
                     <>
-                      <Check className="mr-3 h-6 w-6" />
+                      <Check className="me-3 h-6 w-6" />
                       {t('book.added')}
                     </>
                   ) : (
                     <>
-                      <ShoppingCart className="mr-3 h-6 w-6" />
+                      <ShoppingCart className="me-3 h-6 w-6" />
                       {t('book.add_to_cart')}
                     </>
                   )}

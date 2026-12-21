@@ -21,12 +21,14 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Wallet, Plus, Loader2, Download, Search, Users, Activity, PieChart, User, TrendingUp, ArrowUpCircle, ArrowDownCircle, Clock, FileText, MoreVertical } from 'lucide-react';
+import { Wallet, Plus, Loader2, Download, Search, Users, Activity, PieChart, User, TrendingUp, ArrowUpCircle, ArrowDownCircle, Clock, FileText, MoreVertical, FileSpreadsheet } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useToast } from '@/hooks/useToast';
+import { useAuth } from '@/context/AuthContext';
+import { useThemeLang } from '@/context/ThemeLangContext';
+import { exportWorkbook, type ExportFormat } from '@/lib/export';
 import api from '@/lib/api';
 import { LineChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from 'recharts';
-import * as XLSX from 'xlsx';
 
 interface WalletData {
   id: string;
@@ -38,10 +40,15 @@ interface WalletData {
     role: string;
   };
   _count: { transactions: number };
+  lastTransactionAt?: string | null;
 }
 
 export function WalletsPage() {
   const { t } = useTranslation();
+  const { hasPermission } = useAuth();
+  const { language } = useThemeLang();
+  const isRtl = language === 'ar';
+  const canExport = hasPermission('export_data');
   const [wallets, setWallets] = useState<WalletData[]>([]);
   const [filteredWallets, setFilteredWallets] = useState<WalletData[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -131,20 +138,72 @@ export function WalletsPage() {
     }
   };
 
-  const handleExportWallets = () => {
-    const exportData = filteredWallets.map(w => ({
-      'المعرف': w.user.id,
-      'الاسم': w.user.name,
-      'البريد الإلكتروني': w.user.email,
-      'الدور': w.user.role === 'ADMIN' ? 'مدير' : 'عميل',
-      'الرصيد (د.ل)': w.balance / 100,
-      'عدد المعاملات': w._count.transactions,
-    }));
+  const getRoleLabel = (role: string) => {
+    if (role === 'ADMIN') return t('users.admin');
+    if (role === 'EMPLOYEE') return t('users.employee');
+    return t('users.customer');
+  };
 
-    const ws = XLSX.utils.json_to_sheet(exportData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'المحافظ');
-    XLSX.writeFile(wb, 'wallets_export.xlsx');
+  const getRoleBadgeClass = (role: string) => {
+    if (role === 'ADMIN') return 'bg-purple-500/10 text-purple-500 border-purple-500/20';
+    if (role === 'EMPLOYEE') return 'bg-sky-500/10 text-sky-500 border-sky-500/20';
+    return 'bg-blue-500/10 text-blue-500 border-blue-500/20';
+  };
+
+  const getRoleAvatarClass = (role?: string) => {
+    if (role === 'ADMIN') return 'bg-purple-600';
+    if (role === 'EMPLOYEE') return 'bg-sky-600';
+    return 'bg-blue-600';
+  };
+
+  const handleExport = (format: ExportFormat) => {
+    if (!canExport) {
+      toast({ title: t('toast.error'), description: t('export.no_permission'), variant: 'destructive' });
+      return;
+    }
+
+    const totalSum = filteredWallets.reduce((acc, w) => acc + (w.balance || 0), 0) / 100;
+    const totalTx = filteredWallets.reduce((acc, w) => acc + (w._count?.transactions || 0), 0);
+
+    try {
+      exportWorkbook({
+        filenameBase: 'wallets',
+        format,
+        isRtl,
+        sheets: [
+          {
+            name: t('export.wallets_sheet'),
+            headers: [
+              t('users.name'),
+              t('users.email'),
+              t('wallets.role'),
+              t('wallets.balance'),
+              t('wallets.transactions'),
+            ],
+            rows: filteredWallets.map((w) => [
+              w.user.name,
+              w.user.email,
+              getRoleLabel(w.user.role),
+              Number((w.balance / 100).toFixed(2)),
+              w._count.transactions,
+            ]),
+          },
+          {
+            name: t('export.summary_sheet'),
+            headers: [t('export.metric'), t('export.value')],
+            rows: [
+              [t('wallets.num_wallets'), filteredWallets.length],
+              [t('wallets.total_balances'), Number(totalSum.toFixed(2))],
+              [t('wallets.total_transactions'), totalTx],
+              [t('wallets.avg_balance'), filteredWallets.length > 0 ? Number((totalSum / filteredWallets.length).toFixed(2)) : 0],
+            ],
+          },
+        ],
+      });
+      toast({ title: t('toast.success'), description: t('toast.export_success'), variant: 'success' });
+    } catch {
+      toast({ title: t('toast.error'), description: t('toast.export_failed'), variant: 'destructive' });
+    }
   };
 
   // Metrics Calculations (Real Data)
@@ -158,22 +217,17 @@ export function WalletsPage() {
     largestWallet = wallets.reduce((prev, current) => (prev.balance > current.balance) ? prev : current);
   }
 
-  // Sparkline Mock Data
-  const sparkline1 = [{v: 40},{v: 55},{v: 65},{v: 70},{v: 80},{v: 85},{v: 95},{v: 90},{v: 92},{v: 100}];
-  const sparkline2 = [{v: 10},{v: 5},{v: 15},{v: 12},{v: 20},{v: 18},{v: 25},{v: 30},{v: 35},{v: 38}];
-  const sparkline3 = [{v: 50},{v: 60},{v: 75},{v: 80},{v: 95},{v: 110},{v: 125},{v: 130},{v: 140},{v: 150}];
-  const sparkline4 = [{v: 30},{v: 25},{v: 35},{v: 40},{v: 38},{v: 45},{v: 42},{v: 50},{v: 48},{v: 55}];
+  // Sparkline & chart series derived from real PostgreSQL wallet records
+  const sortedByBalance = [...wallets].sort((a, b) => a.balance - b.balance);
+  const sparkline1 = sortedByBalance.length > 0 ? sortedByBalance.map((w) => ({ v: w.balance / 100 })) : [{ v: 0 }];
+  const sparkline2 = sortedByBalance.length > 0 ? sortedByBalance.map((_, idx) => ({ v: idx + 1 })) : [{ v: 0 }];
+  const sparkline3 = sortedByBalance.length > 0 ? sortedByBalance.map((w) => ({ v: w._count.transactions })) : [{ v: 0 }];
+  const sparkline4 = sortedByBalance.length > 0 ? sortedByBalance.map((_, idx) => ({ v: avgBalance / 100 + idx * 0 })) : [{ v: 0 }];
 
-  // Mock Line Chart Data for Evolution
-  const evolutionData = [
-    { date: '5 يونيو', value: 700 },
-    { date: '6 يونيو', value: 1200 },
-    { date: '7 يونيو', value: 1800 },
-    { date: '8 يونيو', value: 2300 },
-    { date: '9 يونيو', value: 2800 },
-    { date: '10 يونيو', value: 2900 },
-    { date: '11 يونيو', value: 3100 },
-  ];
+  const evolutionData = sortedByBalance.map((w) => ({
+    date: w.user.name,
+    value: Number((w.balance / 100).toFixed(2)),
+  }));
 
   return (
     <AdminLayout>
@@ -186,10 +240,18 @@ export function WalletsPage() {
               <Plus className="me-2 h-4 w-4" />
               {t('wallets.add_balance')}
             </Button>
-            <Button variant="outline" className="flex-1 sm:flex-none hover:bg-muted/50 text-muted-foreground border-dashed" onClick={handleExportWallets}>
-              <Download className="me-2 h-4 w-4" />
-              {t('common.export')}
-            </Button>
+            {canExport && (
+              <>
+                <Button variant="outline" className="flex-1 sm:flex-none hover:bg-muted/50 text-foreground border-dashed" onClick={() => handleExport('xlsx')}>
+                  <FileSpreadsheet className="me-2 h-4 w-4" />
+                  {t('export.excel_short')}
+                </Button>
+                <Button variant="outline" className="flex-1 sm:flex-none hover:bg-muted/50 text-foreground border-dashed" onClick={() => handleExport('csv')}>
+                  <Download className="me-2 h-4 w-4" />
+                  {t('export.csv_short')}
+                </Button>
+              </>
+            )}
           </div>
           <div className="flex flex-col items-end w-full md:w-auto">
             <div className="flex items-center gap-3">
@@ -219,7 +281,7 @@ export function WalletsPage() {
             <CardContent className="pb-4 z-10 relative">
               <p className="text-xs text-muted-foreground text-end flex items-center justify-end gap-1">
                 <TrendingUp className="h-3 w-3 text-emerald-500" />
-                <span className="text-emerald-500">+12.5%</span> {t('wallets.vs_last_month')}
+                <span>{t('wallets.current_balance')}</span>
               </p>
             </CardContent>
             <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
@@ -243,8 +305,8 @@ export function WalletsPage() {
             </CardHeader>
             <CardContent className="pb-4 z-10 relative">
               <p className="text-xs text-muted-foreground text-end flex items-center justify-end gap-1">
-                <TrendingUp className="h-3 w-3 text-emerald-500" />
-                <span className="text-emerald-500">+100%</span> {t('wallets.vs_last_month')}
+                <Users className="h-3 w-3 text-blue-500" />
+                <span>{t('wallets.list')}</span>
               </p>
             </CardContent>
             <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
@@ -268,8 +330,8 @@ export function WalletsPage() {
             </CardHeader>
             <CardContent className="pb-4 z-10 relative">
               <p className="text-xs text-muted-foreground text-end flex items-center justify-end gap-1">
-                <TrendingUp className="h-3 w-3 text-emerald-500" />
-                <span className="text-emerald-500">+100%</span> {t('wallets.vs_last_month')}
+                <Activity className="h-3 w-3 text-purple-500" />
+                <span>{t('wallets.transactions')}</span>
               </p>
             </CardContent>
             <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
@@ -293,8 +355,8 @@ export function WalletsPage() {
             </CardHeader>
             <CardContent className="pb-4 z-10 relative">
               <p className="text-xs text-muted-foreground text-end flex items-center justify-end gap-1">
-                <TrendingUp className="h-3 w-3 text-emerald-500" />
-                <span className="text-emerald-500">+8.3%</span> {t('wallets.vs_last_month')}
+                <PieChart className="h-3 w-3 text-amber-500" />
+                <span>{t('wallets.avg_balance')}</span>
               </p>
             </CardContent>
             <div className="absolute bottom-0 left-0 right-0 h-16 opacity-30 group-hover:opacity-60 transition-opacity">
@@ -417,13 +479,13 @@ export function WalletsPage() {
                             <h3 className="font-semibold">{wallet.user.name}</h3>
                             <p className="text-xs text-muted-foreground">{wallet.user.email}</p>
                             <div className="flex items-center justify-end gap-2 mt-1">
-                              <Badge variant="outline" className={`text-[10px] uppercase ${wallet.user.role === 'ADMIN' ? 'bg-purple-500/10 text-purple-500 border-purple-500/20' : 'bg-blue-500/10 text-blue-500 border-blue-500/20'}`}>
-                                {wallet.user.role}
+                              <Badge variant="outline" className={`text-[10px] uppercase ${getRoleBadgeClass(wallet.user.role)}`}>
+                                {getRoleLabel(wallet.user.role)}
                               </Badge>
                               <span className="text-[10px] text-muted-foreground">...{wallet.user.id.slice(0, 8)}</span>
                             </div>
                           </div>
-                          <div className={`h-12 w-12 rounded-full flex items-center justify-center shrink-0 ${wallet.user.role === 'ADMIN' ? 'bg-purple-600' : 'bg-blue-600'}`}>
+                          <div className={`h-12 w-12 rounded-full flex items-center justify-center shrink-0 ${getRoleAvatarClass(wallet.user.role)}`}>
                             <User className="h-6 w-6 text-white" />
                           </div>
                         </div>
@@ -435,7 +497,9 @@ export function WalletsPage() {
                       <div className="flex items-center justify-between border-t border-border/30 pt-4 mt-2">
                         <div className="flex items-center gap-6 text-sm text-muted-foreground">
                           <div className="text-center">
-                            <p className="text-foreground font-medium mb-1">Jun 8, 2026</p>
+                            <p className="text-foreground font-medium mb-1">
+                              {wallet.lastTransactionAt ? formatDate(wallet.lastTransactionAt) : '-'}
+                            </p>
                             <span className="text-[11px]">{t('wallets.last_transaction')}</span>
                           </div>
                           <div className="text-center">
@@ -579,7 +643,7 @@ export function WalletsPage() {
               {/* User Info */}
               <div className="flex items-center justify-between p-4 bg-muted/30 rounded-xl border">
                 <div className="flex items-center gap-3">
-                  <div className={`h-12 w-12 rounded-full flex items-center justify-center ${detailsWallet.user?.role === 'ADMIN' ? 'bg-purple-600' : 'bg-blue-600'}`}>
+                  <div className={`h-12 w-12 rounded-full flex items-center justify-center ${getRoleAvatarClass(detailsWallet.user?.role)}`}>
                     <User className="h-6 w-6 text-white" />
                   </div>
                   <div>
@@ -618,7 +682,8 @@ export function WalletsPage() {
 {tx.reason === 'PURCHASE' ? t('wallet.reasons.PURCHASE') :
  tx.reason === 'REDEEM' ? t('wallet.reasons.REDEEM') :
  tx.reason === 'ADMIN_RECHARGE' ? t('wallet.reasons.ADMIN_RECHARGE') :
- tx.reason === 'REFUND' ? t('wallet.reasons.REFUND') : tx.reason}
+ tx.reason === 'REFUND' ? t('wallet.reasons.REFUND') :
+ tx.reason === 'REVIEW_REVERSAL' ? t('wallet.reasons.REVIEW_REVERSAL') : tx.reason}
                             </p>
                             <p className="text-xs text-muted-foreground">
                               {tx.description || (tx.redeemCode?.code ? `كرت: ${tx.redeemCode.code}` : '')}

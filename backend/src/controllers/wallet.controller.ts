@@ -1,8 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import { prisma } from '../config/database';
+import { prisma, TransactionType, TransactionReason } from '../config/database';
 import { getWalletWithHistory, createWalletTransaction } from '../services/wallet.service';
 import { AuthenticatedRequest } from '../middleware/auth';
-import { TransactionType, TransactionReason } from '@prisma/client';
 
 export async function getMyWallet(
   req: AuthenticatedRequest,
@@ -55,7 +54,7 @@ export async function adminRecharge(
     const transactionType = type as TransactionType;
     const transactionReason = TransactionReason.ADMIN_RECHARGE;
 
-    await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx: any) => {
       await createWalletTransaction(tx, {
         walletId: user.wallet!.id,
         amount,
@@ -90,13 +89,23 @@ export async function getAllWallets(
         user: {
           select: { id: true, name: true, email: true, role: true },
         },
+        transactions: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { createdAt: true },
+        },
         _count: {
           select: { transactions: true },
         },
       },
       orderBy: { user: { createdAt: 'desc' } },
     });
-    res.json(wallets);
+    res.json(
+      wallets.map(({ transactions, ...w }) => ({
+        ...w,
+        lastTransactionAt: transactions[0]?.createdAt ?? null,
+      }))
+    );
   } catch (error) {
     next(error);
   }

@@ -13,16 +13,22 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Gift, Plus, Copy, Check, Loader2, Download, RefreshCcw, FilterX, CalendarDays, Tag, MapPin, Search, CheckCircle2, Clock, XCircle, MoreVertical, Edit, Files } from 'lucide-react';
+import { Gift, Plus, Copy, Check, Loader2, Download, RefreshCcw, FilterX, CalendarDays, Tag, MapPin, Search, CheckCircle2, Clock, XCircle, MoreVertical, Edit, Files, FileSpreadsheet } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useToast } from '@/hooks/useToast';
+import { useAuth } from '@/context/AuthContext';
+import { useThemeLang } from '@/context/ThemeLangContext';
+import { exportWorkbook, type ExportFormat } from '@/lib/export';
 import type { RedeemCode } from '@/types';
 import api from '@/lib/api';
 import { LineChart, Line, ResponsiveContainer } from 'recharts';
-import * as XLSX from 'xlsx';
 
 export function CodesPage() {
   const { t } = useTranslation();
+  const { hasPermission } = useAuth();
+  const { language } = useThemeLang();
+  const isRtl = language === 'ar';
+  const canExport = hasPermission('export_data');
   const [codes, setCodes] = useState<RedeemCode[]>([]);
   const [filteredCodes, setFilteredCodes] = useState<RedeemCode[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -111,21 +117,67 @@ export function CodesPage() {
     setTimeout(() => setCopiedCode(null), 2000);
   };
 
-  const handleExportCodes = () => {
-    const exportData = filteredCodes.map(code => ({
-      'الكود': code.code,
-      'القيمة (د.ل)': code.amount / 100,
-      'الحالة': code.isUsed ? 'مستخدم' : (code.expiresAt && new Date(code.expiresAt) < new Date() ? 'منتهي' : 'نشط'),
-      'تاريخ الإنشاء': formatDate(code.createdAt),
-      'تاريخ الاستخدام': code.usedAt ? formatDate(code.usedAt) : '-',
-      'استخدم بواسطة': (code as any).transactions?.[0]?.wallet?.user?.name || '-',
-    }));
+  const handleExport = (format: ExportFormat) => {
+    if (!canExport) {
+      toast({ title: t('toast.error'), description: t('export.no_permission'), variant: 'destructive' });
+      return;
+    }
 
-    const ws = XLSX.utils.json_to_sheet(exportData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'أكواد الشحن');
-    XLSX.writeFile(wb, 'charging_codes_export.xlsx');
-    toast({ title: t('toast.success'), description: t('toast.codes_exported'), variant: 'success' });
+    const totalValue = filteredCodes.reduce((sum, code) => sum + (code.amount || 0), 0) / 100;
+    const activeCount = filteredCodes.filter((c) => !c.isUsed && (!c.expiresAt || new Date(c.expiresAt) >= new Date())).length;
+    const usedCount = filteredCodes.filter((c) => c.isUsed).length;
+    const expiredCount = filteredCodes.filter((c) => !c.isUsed && c.expiresAt && new Date(c.expiresAt) < new Date()).length;
+
+    const getCodeStatusLabel = (code: RedeemCode) => {
+      if (code.isUsed) return t('codes.used');
+      if (code.expiresAt && new Date(code.expiresAt) < new Date()) return t('codes.expired');
+      return t('codes.active');
+    };
+
+    try {
+      exportWorkbook({
+        filenameBase: 'codes',
+        format,
+        isRtl,
+        sheets: [
+          {
+            name: t('export.codes_sheet'),
+            headers: [
+              t('codes.code'),
+              t('codes.value'),
+              t('codes.status'),
+              t('codes.created_at'),
+              t('codes.used_at'),
+              t('codes.used_by'),
+            ],
+            rows: filteredCodes.map((code) => [
+              code.code,
+              Number((code.amount / 100).toFixed(2)),
+              getCodeStatusLabel(code),
+              formatDate(code.createdAt),
+              code.usedAt ? formatDate(code.usedAt) : '-',
+              (code as RedeemCode & { usedBy?: { name?: string }; transactions?: Array<{ wallet?: { user?: { name?: string } } }> }).usedBy?.name ||
+                (code as RedeemCode & { transactions?: Array<{ wallet?: { user?: { name?: string } } }> }).transactions?.[0]?.wallet?.user?.name ||
+                '-',
+            ]),
+          },
+          {
+            name: t('export.summary_sheet'),
+            headers: [t('export.metric'), t('export.value')],
+            rows: [
+              [t('codes.total_codes'), filteredCodes.length],
+              [t('codes.active_codes'), activeCount],
+              [t('codes.used_codes'), usedCount],
+              [t('codes.expired_codes'), expiredCount],
+              [t('codes.value'), Number(totalValue.toFixed(2))],
+            ],
+          },
+        ],
+      });
+      toast({ title: t('toast.success'), description: t('toast.codes_exported'), variant: 'success' });
+    } catch {
+      toast({ title: t('toast.error'), description: t('toast.export_failed'), variant: 'destructive' });
+    }
   };
 
   // Metrics Calculations
@@ -141,11 +193,23 @@ export function CodesPage() {
   const totalPages = Math.ceil(filteredCodes.length / itemsPerPage);
   const paginatedCodes = filteredCodes.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
-  // Sparkline Mock Data
-  const totalSparkline = [{v: 50},{v: 60},{v: 75},{v: 80},{v: 95},{v: 110},{v: 125},{v: 130},{v: 140},{v: 150}];
-  const activeSparkline = [{v: 40},{v: 55},{v: 65},{v: 70},{v: 80},{v: 85},{v: 95},{v: 90},{v: 92},{v: 92}];
-  const usedSparkline = [{v: 10},{v: 5},{v: 15},{v: 12},{v: 20},{v: 18},{v: 25},{v: 30},{v: 35},{v: 38}];
-  const expiredSparkline = [{v: 0},{v: 2},{v: 1},{v: 4},{v: 6},{v: 5},{v: 10},{v: 15},{v: 18},{v: 20}];
+  // Sparkline series derived from real redeem code records
+  const buildSparkline = (items: RedeemCode[]) => {
+    const now = new Date();
+    const buckets: { v: number }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const endOfDay = new Date(now);
+      endOfDay.setDate(now.getDate() - i);
+      endOfDay.setHours(23, 59, 59, 999);
+      const count = items.filter((c) => new Date(c.createdAt) <= endOfDay).length;
+      buckets.push({ v: count });
+    }
+    return buckets;
+  };
+  const totalSparkline = buildSparkline(codes);
+  const activeSparkline = buildSparkline(activeCodes);
+  const usedSparkline = buildSparkline(usedCodes);
+  const expiredSparkline = buildSparkline(expiredCodes);
 
   const getStatusBadge = (code: RedeemCode) => {
     if (code.isUsed) {
@@ -168,10 +232,18 @@ export function CodesPage() {
               <Plus className="me-2 h-4 w-4" />
               {t('codes.generate')}
             </Button>
-            <Button variant="outline" className="flex-1 sm:flex-none border-dashed hover:bg-muted/50 text-foreground border-border" onClick={handleExportCodes}>
-              <Download className="me-2 h-4 w-4" />
-              {t('common.export')}
-            </Button>
+            {canExport && (
+              <>
+                <Button variant="outline" className="flex-1 sm:flex-none border-dashed hover:bg-muted/50 text-foreground border-border" onClick={() => handleExport('xlsx')}>
+                  <FileSpreadsheet className="me-2 h-4 w-4" />
+                  {t('export.excel_short')}
+                </Button>
+                <Button variant="outline" className="flex-1 sm:flex-none border-dashed hover:bg-muted/50 text-foreground border-border" onClick={() => handleExport('csv')}>
+                  <Download className="me-2 h-4 w-4" />
+                  {t('export.csv_short')}
+                </Button>
+              </>
+            )}
             <Button variant="outline" onClick={() => fetchCodes()} className="flex-1 sm:flex-none hover:bg-muted/50 text-foreground border-border">
               <RefreshCcw className="me-2 h-4 w-4" />
               {t('common.refresh')}

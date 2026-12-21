@@ -1,12 +1,23 @@
 import { PrismaClient, Role } from '@prisma/client';
-import bcrypt from 'bcrypt';
+import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
-async function main() {
-  console.log('🌱 Seeding database...');
+const ALL_PERMISSIONS = [
+  'manage_books',
+  'manage_orders',
+  'manage_codes',
+  'manage_wallets',
+  'view_reports',
+  'manage_settings',
+  'export_data',
+  'manage_users',
+];
 
-  // Create admin user
+async function main() {
+  console.log('Seeding PostgreSQL database...');
+
+  // Seed admin user
   const adminPassword = await bcrypt.hash('admin123', 12);
   const admin = await prisma.user.upsert({
     where: { email: 'admin@booki.com' },
@@ -16,20 +27,46 @@ async function main() {
       password: adminPassword,
       name: 'Admin User',
       role: Role.ADMIN,
+      isActive: true,
+      permissions: ALL_PERMISSIONS,
     },
   });
 
-  // Create admin wallet with starting balance
   await prisma.wallet.upsert({
     where: { userId: admin.id },
     update: {},
     create: {
       userId: admin.id,
-      balance: 100000, // $1000.00
+      balance: 100000,
     },
   });
 
-  // Create sample customer
+  // Seed employee user under admin
+  const employeePassword = await bcrypt.hash('emp123', 12);
+  const employee = await prisma.user.upsert({
+    where: { email: 'employee@booki.com' },
+    update: {},
+    create: {
+      email: 'employee@booki.com',
+      password: employeePassword,
+      name: 'Sara Staff',
+      role: Role.EMPLOYEE,
+      isActive: true,
+      permissions: ['manage_books', 'manage_orders', 'view_reports', 'export_data'],
+      managedById: admin.id,
+    },
+  });
+
+  await prisma.wallet.upsert({
+    where: { userId: employee.id },
+    update: {},
+    create: {
+      userId: employee.id,
+      balance: 0,
+    },
+  });
+
+  // Seed sample customer
   const customerPassword = await bcrypt.hash('cust123', 12);
   const customer = await prisma.user.upsert({
     where: { email: 'customer@booki.com' },
@@ -39,6 +76,8 @@ async function main() {
       password: customerPassword,
       name: 'John Customer',
       role: Role.CUSTOMER,
+      isActive: true,
+      permissions: [],
     },
   });
 
@@ -47,11 +86,11 @@ async function main() {
     update: {},
     create: {
       userId: customer.id,
-      balance: 5000, // $50.00
+      balance: 15000,
     },
   });
 
-  // Create sample books
+  // Seed initial catalog books
   const books = [
     {
       title: 'The Great Gatsby',
@@ -59,6 +98,9 @@ async function main() {
       isbn: '978-0743273565',
       price: 1299,
       stock: 50,
+      isAvailable: true,
+      section: 'Literature',
+      category: 'Classic',
       description: 'A classic American novel set in the Jazz Age.',
     },
     {
@@ -67,6 +109,9 @@ async function main() {
       isbn: '978-0061120084',
       price: 1499,
       stock: 30,
+      isAvailable: true,
+      section: 'Literature',
+      category: 'Novel',
       description: 'A gripping tale of racial injustice and childhood innocence.',
     },
     {
@@ -75,6 +120,9 @@ async function main() {
       isbn: '978-0451524935',
       price: 1099,
       stock: 100,
+      isAvailable: true,
+      section: 'Fiction',
+      category: 'Dystopian',
       description: 'A dystopian social science fiction novel.',
     },
     {
@@ -83,6 +131,9 @@ async function main() {
       isbn: '978-0141439518',
       price: 999,
       stock: 45,
+      isAvailable: true,
+      section: 'Literature',
+      category: 'Romance',
       description: 'A romantic novel of manners.',
     },
     {
@@ -91,6 +142,9 @@ async function main() {
       isbn: '978-0316769488',
       price: 1199,
       stock: 25,
+      isAvailable: false,
+      section: 'Fiction',
+      category: 'Classic',
       description: 'A story about teenage angst and alienation.',
     },
   ];
@@ -103,14 +157,39 @@ async function main() {
     });
   }
 
-  console.log('✅ Seeding complete!');
-  console.log('   Admin: admin@booki.com / admin123');
-  console.log('   Customer: customer@booki.com / cust123');
+  // Seed default store settings (never overwrites existing values)
+  const defaultSettings: Record<string, string> = {
+    storeName: 'Booki',
+    storeEmail: 'support@bookstore.com',
+    storePhone: '+218 91 234 5678',
+    currency: 'LYD',
+    timezone: 'Africa/Tripoli',
+    storeActive: 'true',
+    newOrders: 'true',
+    showProducts: 'true',
+    reviewOrders: 'true',
+    maintenanceMode: 'false',
+    themeColor: '#7c3aed',
+    themeMode: 'dark',
+  };
+
+  for (const [key, value] of Object.entries(defaultSettings)) {
+    await prisma.setting.upsert({
+      where: { key },
+      update: {},
+      create: { key, value },
+    });
+  }
+
+  console.log('Seeding complete!');
+  console.log('  Admin:    admin@booki.com / admin123');
+  console.log('  Employee: employee@booki.com / emp123');
+  console.log('  Customer: customer@booki.com / cust123');
 }
 
 main()
   .catch((e) => {
-    console.error(e);
+    console.error('Seed failed:', e);
     process.exit(1);
   })
   .finally(async () => {
