@@ -18,8 +18,8 @@
     "db:studio": "npm run db:studio --workspace=bookstore-backend"
   },
   "dependencies": {
-    "@prisma/client": "6",
-    "prisma": "6"
+    "@prisma/client": "7",
+    "prisma": "7"
   },
   "allowScripts": {
     "@prisma/client@6.19.3": true,
