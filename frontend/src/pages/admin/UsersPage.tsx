@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '@/lib/api';
 import { AdminLayout } from '@/components/admin/AdminLayout';
+import { ExportButton } from '@/components/admin/ExportButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,8 +35,6 @@ import {
   UserCog,
   Eye,
   Users,
-  Download,
-  FileSpreadsheet,
   Filter,
   Wallet,
   Plus,
@@ -417,18 +416,7 @@ export default function UsersPage() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2 w-full md:w-auto">
-            {canExport && (
-              <>
-                <Button variant="outline" size="sm" onClick={() => handleExport('xlsx')}>
-                  <FileSpreadsheet className="me-2 h-4 w-4 text-emerald-500" />
-                  {t('export.excel_short')}
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => handleExport('csv')}>
-                  <Download className="me-2 h-4 w-4" />
-                  {t('export.csv_short')}
-                </Button>
-              </>
-            )}
+            {canExport && <ExportButton onExport={handleExport} />}
             {isAdmin && (
               <Button onClick={() => setAddDialogOpen(true)}>
                 <Plus className="me-2 h-4 w-4" />

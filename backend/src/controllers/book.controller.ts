@@ -9,7 +9,7 @@ export async function getBooks(
 ): Promise<void> {
   try {
     const canManageBooks = hasPermission(req.user, 'manage_books');
-    const includeUnavailable = canManageBooks && req.query.all !== 'false';
+    const includeUnavailable = canManageBooks && req.query.all === 'true';
 
     const books = await prisma.book.findMany({
       where: includeUnavailable ? undefined : { isAvailable: true },
@@ -37,7 +37,8 @@ export async function getBookById(
     }
 
     const canManageBooks = hasPermission(req.user, 'manage_books');
-    if (book.isAvailable === false && !canManageBooks) {
+    const includeUnavailable = canManageBooks && req.query.all === 'true';
+    if (book.isAvailable === false && !includeUnavailable) {
       res.status(404).json({ error: 'Book not found' });
       return;
     }
@@ -129,8 +130,9 @@ export async function getShopStats(
 ): Promise<void> {
   try {
     const canManageBooks = hasPermission(req.user, 'manage_books');
+    const includeUnavailable = canManageBooks && req.query.all === 'true';
     const [totalBooks, totalUsers] = await Promise.all([
-      prisma.book.count(canManageBooks ? undefined : { where: { isAvailable: true } }),
+      prisma.book.count(includeUnavailable ? undefined : { where: { isAvailable: true } }),
       prisma.wallet.count(),
     ]);
     res.json({ totalBooks, totalUsers });

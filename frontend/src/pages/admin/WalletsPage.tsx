@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AdminLayout } from '@/components/admin/AdminLayout';
+import { ExportButton } from '@/components/admin/ExportButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,7 +22,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Wallet, Plus, Loader2, Download, Search, Users, Activity, PieChart, User, TrendingUp, ArrowUpCircle, ArrowDownCircle, Clock, FileText, MoreVertical, FileSpreadsheet } from 'lucide-react';
+import { Wallet, Plus, Loader2, Search, Users, Activity, PieChart, User, TrendingUp, ArrowUpCircle, ArrowDownCircle, Clock, FileText, MoreVertical } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/context/AuthContext';
@@ -241,16 +242,11 @@ export function WalletsPage() {
               {t('wallets.add_balance')}
             </Button>
             {canExport && (
-              <>
-                <Button variant="outline" className="flex-1 sm:flex-none hover:bg-muted/50 text-foreground border-dashed" onClick={() => handleExport('xlsx')}>
-                  <FileSpreadsheet className="me-2 h-4 w-4" />
-                  {t('export.excel_short')}
-                </Button>
-                <Button variant="outline" className="flex-1 sm:flex-none hover:bg-muted/50 text-foreground border-dashed" onClick={() => handleExport('csv')}>
-                  <Download className="me-2 h-4 w-4" />
-                  {t('export.csv_short')}
-                </Button>
-              </>
+              <ExportButton
+                onExport={handleExport}
+                size="default"
+                className="flex-1 sm:flex-none hover:bg-muted/50 text-foreground border-dashed"
+              />
             )}
           </div>
           <div className="flex flex-col items-end w-full md:w-auto">

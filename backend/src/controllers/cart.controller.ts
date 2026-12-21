@@ -40,6 +40,11 @@ export async function addToCart(
       return;
     }
 
+    if (book.isAvailable === false) {
+      res.status(400).json({ error: 'This book is currently unavailable' });
+      return;
+    }
+
     if (book.stock < quantity) {
       res.status(400).json({ error: 'Insufficient stock' });
       return;
@@ -81,7 +86,10 @@ export async function updateCartItem(
     const { quantity } = req.body;
     const { id } = req.params;
 
-    const existing = await prisma.cartItem.findUnique({ where: { id } });
+    const existing = await prisma.cartItem.findUnique({
+      where: { id },
+      include: { book: true },
+    });
     if (!existing || existing.userId !== req.user!.userId) {
       res.status(404).json({ error: 'Cart item not found' });
       return;
@@ -92,6 +100,11 @@ export async function updateCartItem(
         where: { id },
       });
       res.json({ removed: true });
+      return;
+    }
+
+    if (existing.book.isAvailable === false) {
+      res.status(400).json({ error: 'This book is currently unavailable' });
       return;
     }
 

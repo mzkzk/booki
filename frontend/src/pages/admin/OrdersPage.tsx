@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AdminLayout } from '@/components/admin/AdminLayout';
+import { ExportButton } from '@/components/admin/ExportButton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -37,8 +38,6 @@ import {
   Package,
   Eye,
   User,
-  Download,
-  FileSpreadsheet,
   Search,
   Lock,
   Unlock,
@@ -291,18 +290,7 @@ export function OrdersAdminPage() {
             <p className="text-muted-foreground">{t('orders.description')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {canExport && (
-              <>
-                <Button variant="outline" size="sm" onClick={() => handleExport('xlsx')}>
-                  <FileSpreadsheet className="me-2 h-4 w-4 text-emerald-500" />
-                  {t('export.excel_short')}
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => handleExport('csv')}>
-                  <Download className="me-2 h-4 w-4" />
-                  {t('export.csv_short')}
-                </Button>
-              </>
-            )}
+            {canExport && <ExportButton onExport={handleExport} />}
             <Button variant="outline" size="sm" onClick={fetchOrders}>
               <RefreshCcw className="me-2 h-4 w-4" />
               {t('common.refresh')}

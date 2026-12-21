@@ -89,6 +89,7 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
   };
 
   const total = items.reduce((sum, item) => sum + item.book.price * item.quantity, 0);
+  const hasUnavailableItems = items.some((item) => item.book.isAvailable === false);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -129,9 +130,16 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
                 <div className="flex-1 min-w-0">
                   <p className="font-medium truncate">{item.book.title}</p>
                   <p className="text-sm text-muted-foreground">{item.book.author}</p>
-                  <p className="text-sm font-semibold text-primary">
-                    {formatCurrency(item.book.price)}
-                  </p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <p className="text-sm font-semibold text-primary">
+                      {formatCurrency(item.book.price)}
+                    </p>
+                    {item.book.isAvailable === false && (
+                      <Badge variant="destructive" className="text-[10px] px-1.5 py-0 h-4">
+                        {t('books.unavailable')}
+                      </Badge>
+                    )}
+                  </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <Button
@@ -148,7 +156,7 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
                     size="icon"
                     className="h-8 w-8"
                     onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                    disabled={item.quantity >= item.book.stock}
+                    disabled={item.book.isAvailable === false || item.quantity >= item.book.stock}
                   >
                     <Plus className="h-3 w-3" />
                   </Button>
@@ -175,7 +183,7 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
               <Button variant="outline" className="flex-1" onClick={clearCart}>
                 {t('cart.clear')}
               </Button>
-              <Button className="flex-1" onClick={checkout} disabled={isCheckingOut}>
+              <Button className="flex-1" onClick={checkout} disabled={isCheckingOut || hasUnavailableItems}>
                 {isCheckingOut ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AdminLayout } from '@/components/admin/AdminLayout';
+import { ExportButton } from '@/components/admin/ExportButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,7 +31,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Gift, Plus, Copy, Check, Loader2, Download, RefreshCcw, FilterX, CalendarDays, Tag, MapPin, Search, CheckCircle2, Clock, XCircle, MoreVertical, Edit, Files, FileSpreadsheet, Eye, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Gift, Plus, Copy, Check, Loader2, RefreshCcw, FilterX, CalendarDays, Tag, MapPin, Search, CheckCircle2, Clock, XCircle, MoreVertical, Edit, Files, Eye, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/context/AuthContext';
@@ -345,16 +346,11 @@ export function CodesPage() {
               {t('codes.generate')}
             </Button>
             {canExport && (
-              <>
-                <Button variant="outline" className="flex-1 sm:flex-none border-dashed hover:bg-muted/50 text-foreground border-border" onClick={() => handleExport('xlsx')}>
-                  <FileSpreadsheet className="me-2 h-4 w-4" />
-                  {t('export.excel_short')}
-                </Button>
-                <Button variant="outline" className="flex-1 sm:flex-none border-dashed hover:bg-muted/50 text-foreground border-border" onClick={() => handleExport('csv')}>
-                  <Download className="me-2 h-4 w-4" />
-                  {t('export.csv_short')}
-                </Button>
-              </>
+              <ExportButton
+                onExport={handleExport}
+                size="default"
+                className="flex-1 sm:flex-none border-dashed hover:bg-muted/50 text-foreground border-border"
+              />
             )}
             <Button variant="outline" onClick={() => fetchCodes()} className="flex-1 sm:flex-none hover:bg-muted/50 text-foreground border-border">
               <RefreshCcw className="me-2 h-4 w-4" />

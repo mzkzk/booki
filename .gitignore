@@ -19,7 +19,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 lerna-debug.log*
-
+#some shit to commit
 # OS
 .DS_Store
 Thumbs.db

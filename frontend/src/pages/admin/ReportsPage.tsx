@@ -1,11 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AdminLayout } from '@/components/admin/AdminLayout';
+import { ExportButton } from '@/components/admin/ExportButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import {
-  Download,
-  FileSpreadsheet,
   ShoppingBag,
   ShoppingCart,
   Users,
@@ -384,16 +382,13 @@ export function ReportsPage() {
             </div>
 
             {canExport && (
-              <>
-                <Button onClick={() => handleExport('xlsx')} size="sm" className="h-10">
-                  <FileSpreadsheet className="me-2 h-4 w-4" />
-                  {t('export.excel_short')}
-                </Button>
-                <Button variant="outline" onClick={() => handleExport('csv')} size="sm" className="h-10">
-                  <Download className="me-2 h-4 w-4" />
-                  {t('export.csv_short')}
-                </Button>
-              </>
+              <ExportButton
+                onExport={handleExport}
+                variant="default"
+                size="sm"
+                className="h-10"
+                label={t('reports.export')}
+              />
             )}
           </div>
         </div>

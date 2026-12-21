@@ -87,9 +87,12 @@ export function ShopPage() {
 
   const fetchBooks = async () => {
     try {
-      const { data } = await api.get('/books');
-      setBooks(data);
-      setFilteredBooks(data);
+      const { data } = await api.get('/books?all=false');
+      const availableBooks = Array.isArray(data)
+        ? data.filter((book: Book) => book.isAvailable !== false)
+        : [];
+      setBooks(availableBooks);
+      setFilteredBooks(availableBooks);
     } catch (error) {
       console.error('Failed to fetch books:', error);
     } finally {

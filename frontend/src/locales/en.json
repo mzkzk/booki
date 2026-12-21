@@ -703,6 +703,11 @@
     "codes_sheet": "Redeem Codes",
     "metric": "Metric",
     "value": "Value",
-    "no_permission": "You do not have permission to export data"
+    "no_permission": "You do not have permission to export data",
+    "dialog_title": "Export Data",
+    "dialog_desc": "Choose the file format you want to download.",
+    "excel_desc": "Formatted workbook with multiple sheets",
+    "csv_desc": "Plain text table compatible everywhere",
+    "download": "Download"
   }
 }

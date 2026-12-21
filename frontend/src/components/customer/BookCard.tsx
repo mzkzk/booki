@@ -34,7 +34,8 @@ export function BookCard({ book, onAddToCart }: BookCardProps) {
     }
   };
 
-  const outOfStock = book.stock <= 0;
+  const isUnavailable = book.isAvailable === false;
+  const outOfStock = book.stock <= 0 || isUnavailable;
 
   return (
     <>
@@ -87,7 +88,9 @@ export function BookCard({ book, onAddToCart }: BookCardProps) {
                 {t('book.in_stock')}
               </span>
             ) : (
-              <span className="text-xs text-destructive font-medium">{t('book.out_of_stock')}</span>
+              <span className="text-xs text-destructive font-medium">
+                {isUnavailable ? t('books.unavailable') : t('book.out_of_stock')}
+              </span>
             )}
           </div>
 
@@ -142,7 +145,7 @@ export function BookCard({ book, onAddToCart }: BookCardProps) {
                   </span>
                 ) : (
                   <span className="text-sm text-destructive font-medium bg-destructive/10 px-3 py-1 rounded-full">
-                    {t('book.out_of_stock')}
+                    {isUnavailable ? t('books.unavailable') : t('book.out_of_stock')}
                   </span>
                 )}
               </div>
