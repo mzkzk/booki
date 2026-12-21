@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import writeXlsxFile, { type Row, type Sheet } from 'write-excel-file/browser';
 import api from './api';
 
 export type ExportFormat = 'xlsx' | 'csv';
@@ -46,7 +46,7 @@ function formatCellForCsv(val: string | number | boolean | null | undefined): st
   return safe;
 }
 
-function computeColWidths(headers: string[], rows: (string | number | boolean | null | undefined)[][]): { wch: number }[] {
+function computeColWidths(headers: string[], rows: (string | number | boolean | null | undefined)[][]): { width: number }[] {
   return headers.map((header, colIdx) => {
     let maxLen = String(header || '').length;
     for (const row of rows) {
@@ -58,7 +58,7 @@ function computeColWidths(headers: string[], rows: (string | number | boolean | 
       const weightedLen = hasArabic ? Math.ceil(str.length * 1.25) : str.length;
       if (weightedLen > maxLen) maxLen = weightedLen;
     }
-    return { wch: Math.min(Math.max(maxLen + 4, 12), 52) };
+    return { width: Math.min(Math.max(maxLen + 4, 12), 52) };
   });
 }
 
@@ -93,15 +93,8 @@ export function exportWorkbook({ filenameBase, format, isRtl = false, sheets }: 
     return;
   }
 
-  const workbook = XLSX.utils.book_new();
-  if (isRtl) {
-    workbook.Workbook = {
-      Views: [{ RTL: true }],
-    };
-  }
-
   const usedNames = new Set<string>();
-  for (const sheet of sheets) {
+  const workbookSheets: Sheet<Blob>[] = sheets.map((sheet) => {
     let sheetName = (sheet.name || 'Sheet').replace(/[\\/?*[\]:]/g, ' ').trim().slice(0, 31) || 'Sheet';
     let suffix = 1;
     while (usedNames.has(sheetName)) {
@@ -110,41 +103,37 @@ export function exportWorkbook({ filenameBase, format, isRtl = false, sheets }: 
     }
     usedNames.add(sheetName);
 
-    const aoa: (string | number | boolean | null | undefined)[][] = [
-      sheet.headers,
-      ...sheet.rows.map((row) =>
-        row.map((cell) => {
-          if (cell === null || cell === undefined) return '';
-          if (typeof cell === 'string') return neutralizeCsvFormula(cell);
-          return cell;
-        })
-      ),
-    ];
+    const headerRow: Row = sheet.headers.map((header) => ({
+      value: neutralizeCsvFormula(String(header ?? '')),
+      fontWeight: 'bold' as const,
+    }));
 
-    const worksheet = XLSX.utils.aoa_to_sheet(aoa);
-    worksheet['!cols'] = computeColWidths(sheet.headers, sheet.rows);
+    const dataRows: Row[] = sheet.rows.map((row) =>
+      row.map((cell) => {
+        if (cell === null || cell === undefined) return '';
+        if (typeof cell === 'number') return Number.isFinite(cell) ? cell : '';
+        if (typeof cell === 'string') return neutralizeCsvFormula(cell);
+        return cell;
+      })
+    );
 
-    // Enable auto-filter on header row if there are columns
-    if (sheet.headers.length > 0) {
-      const lastCol = XLSX.utils.encode_col(sheet.headers.length - 1);
-      const lastRow = aoa.length;
-      worksheet['!autofilter'] = { ref: `A1:${lastCol}${lastRow}` };
-    }
+    const sheetConfig: Sheet<Blob> = {
+      sheet: sheetName,
+      data: [headerRow, ...dataRows],
+      columns: computeColWidths(sheet.headers, sheet.rows),
+      rightToLeft: Boolean(isRtl),
+      autoFilter: sheet.headers.length > 0,
+    };
 
-    // Apply explicit RTL view properties for Arabic readability
-    (worksheet as Record<string, unknown>)['!views'] = [{ rightToLeft: Boolean(isRtl) }];
-    if (isRtl) {
-      (worksheet as Record<string, unknown>)['!dir'] = 'rtl';
-    }
-
-    XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
-  }
-
-  const xlsxBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-  const blob = new Blob([xlsxBuffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    return sheetConfig;
   });
-  triggerDownload(blob, `booki_${safeBase}_${dateStamp}.xlsx`);
+
+  const filename = `booki_${safeBase}_${dateStamp}.xlsx`;
+  void writeXlsxFile(workbookSheets)
+    .toFile(filename)
+    .catch((err) => {
+      console.error('Failed to generate XLSX export:', err);
+    });
 }
 
 export async function fetchExportPayload(

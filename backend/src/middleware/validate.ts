@@ -1,14 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
-import { ZodSchema } from 'zod';
+import { z } from 'zod';
 
-export const validate = (schema: ZodSchema) => {
+export const validate = (schema: z.ZodType) => {
   return (req: Request, res: Response, next: NextFunction): void => {
     const result = schema.safeParse(req.body);
 
     if (!result.success) {
       res.status(400).json({
         error: 'Validation failed',
-        details: result.error.errors.map((e) => ({
+        details: result.error.issues.map((e) => ({
           path: e.path.join('.'),
           message: e.message,
         })),
