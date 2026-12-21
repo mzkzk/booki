@@ -109,3 +109,8 @@ export const generateCodesSchema = z.object({
   amount: z.number().int().positive(),
   expiresAt: z.string().datetime().optional(),
 });
+
+export const updateCodeSchema = z.object({
+  amount: z.number().int().positive('Amount must be positive (in cents)').optional(),
+  expiresAt: z.string().datetime().nullable().optional(),
+});

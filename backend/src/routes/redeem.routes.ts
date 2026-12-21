@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import { redeem, generateCodes, listCodes, adminRedeem, filterCodes } from '../controllers/redeem.controller';
+import { redeem, generateCodes, listCodes, adminRedeem, filterCodes, updateCode, deleteCode } from '../controllers/redeem.controller';
 import { authenticate, requirePermission } from '../middleware/auth';
 import { validate } from '../middleware/validate';
-import { redeemCodeSchema, generateCodesSchema, adminRedeemSchema } from '../middleware/validators';
+import { redeemCodeSchema, generateCodesSchema, adminRedeemSchema, updateCodeSchema } from '../middleware/validators';
 import rateLimit from 'express-rate-limit';
 
 const router = Router();
@@ -25,5 +25,7 @@ router.post('/admin-redeem', requirePermission('manage_codes'), validate(adminRe
 router.get('/codes', requirePermission('manage_codes'), listCodes);
 router.get('/codes/filter', requirePermission('manage_codes'), filterCodes);
 router.post('/codes', requirePermission('manage_codes'), validate(generateCodesSchema), generateCodes);
+router.put('/codes/:id', requirePermission('manage_codes'), validate(updateCodeSchema), updateCode);
+router.delete('/codes/:id', requirePermission('manage_codes'), deleteCode);
 
 export default router;

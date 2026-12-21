@@ -13,7 +13,24 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Gift, Plus, Copy, Check, Loader2, Download, RefreshCcw, FilterX, CalendarDays, Tag, MapPin, Search, CheckCircle2, Clock, XCircle, MoreVertical, Edit, Files, FileSpreadsheet } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Gift, Plus, Copy, Check, Loader2, Download, RefreshCcw, FilterX, CalendarDays, Tag, MapPin, Search, CheckCircle2, Clock, XCircle, MoreVertical, Edit, Files, FileSpreadsheet, Eye, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/context/AuthContext';
@@ -44,16 +61,28 @@ export function CodesPage() {
   const [periodFilter, setPeriodFilter] = useState('all');
   const { toast } = useToast();
 
+  // Action dialogs state
+  const [selectedCode, setSelectedCode] = useState<RedeemCode | null>(null);
+  const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editAmount, setEditAmount] = useState('');
+  const [editExpiresAt, setEditExpiresAt] = useState('');
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   useEffect(() => {
+    setCurrentPage(1);
     fetchCodes({ status: statusFilter, period: periodFilter, search: searchQuery });
   }, [statusFilter, periodFilter]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
+      setCurrentPage(1);
       fetchCodes({ status: statusFilter, period: periodFilter, search: searchQuery });
     }, 400);
     return () => clearTimeout(timer);
@@ -115,6 +144,89 @@ export function CodesPage() {
     setCopiedCode(code);
     toast({ title: t('toast.copied'), description: t('toast.copied_clipboard'), variant: 'success' });
     setTimeout(() => setCopiedCode(null), 2000);
+  };
+
+  const toDatetimeLocalValue = (iso?: string | null) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  const openDetailsDialog = (code: RedeemCode) => {
+    setSelectedCode(code);
+    setDetailsDialogOpen(true);
+  };
+
+  const openEditDialog = (code: RedeemCode) => {
+    if (code.isUsed) {
+      toast({ title: t('toast.error'), description: t('codes.used_code_locked'), variant: 'destructive' });
+      return;
+    }
+    setSelectedCode(code);
+    setEditAmount((code.amount / 100).toFixed(2));
+    setEditExpiresAt(toDatetimeLocalValue(code.expiresAt));
+    setEditDialogOpen(true);
+  };
+
+  const openDeleteDialog = (code: RedeemCode) => {
+    if (code.isUsed) {
+      toast({ title: t('toast.error'), description: t('codes.used_code_locked'), variant: 'destructive' });
+      return;
+    }
+    setSelectedCode(code);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedCode) return;
+    const parsedAmount = Math.round(parseFloat(editAmount) * 100);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      toast({ title: t('toast.error'), description: t('toast.failed_load_codes'), variant: 'destructive' });
+      return;
+    }
+
+    setIsSavingEdit(true);
+    try {
+      const payload: { amount: number; expiresAt: string | null } = {
+        amount: parsedAmount,
+        expiresAt: editExpiresAt ? new Date(editExpiresAt).toISOString() : null,
+      };
+      await api.put(`/redeem/codes/${selectedCode.id}`, payload);
+      toast({ title: t('toast.success'), description: t('codes.code_updated'), variant: 'success' });
+      setEditDialogOpen(false);
+      fetchCodes({ status: statusFilter, period: periodFilter, search: searchQuery });
+    } catch (error: any) {
+      toast({
+        title: t('toast.error'),
+        description: error.response?.data?.error || t('toast.failed_load_codes'),
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!selectedCode) return;
+    setIsDeleting(true);
+    try {
+      await api.delete(`/redeem/codes/${selectedCode.id}`);
+      toast({ title: t('toast.success'), description: t('codes.code_deleted'), variant: 'success' });
+      setDeleteDialogOpen(false);
+      setSelectedCode(null);
+      fetchCodes({ status: statusFilter, period: periodFilter, search: searchQuery });
+    } catch (error: any) {
+      toast({
+        title: t('toast.error'),
+        description: error.response?.data?.error || t('toast.failed_load_codes'),
+        variant: 'destructive',
+      });
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const handleExport = (format: ExportFormat) => {
@@ -443,17 +555,53 @@ export function CodesPage() {
                       <tr key={code.id} className="hover:bg-muted/30 transition-colors">
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-1.5">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 bg-muted hover:bg-muted/80 text-muted-foreground rounded"
+                                  title={t('codes.actions')}
+                                  aria-label={t('codes.actions')}
+                                >
+                                  <MoreVertical className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align={isRtl ? 'end' : 'start'}>
+                                <DropdownMenuItem onClick={() => openDetailsDialog(code)}>
+                                  <Eye className="me-2 h-4 w-4" />
+                                  {t('codes.view_details')}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => copyToClipboard(code.code)}>
+                                  <Copy className="me-2 h-4 w-4" />
+                                  {t('codes.copy_code')}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => openEditDialog(code)}
+                                  disabled={code.isUsed}
+                                >
+                                  <Edit className="me-2 h-4 w-4" />
+                                  {t('codes.edit_code')}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  onClick={() => openDeleteDialog(code)}
+                                  disabled={code.isUsed}
+                                  className="text-destructive focus:text-destructive"
+                                >
+                                  <Trash2 className="me-2 h-4 w-4" />
+                                  {t('codes.delete_code')}
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 bg-muted hover:bg-muted/80 text-muted-foreground rounded"
-                            >
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 bg-blue-600/10 text-blue-500 hover:bg-blue-600/20 rounded"
+                              className="h-8 w-8 bg-blue-600/10 text-blue-500 hover:bg-blue-600/20 rounded disabled:opacity-40"
+                              title={code.isUsed ? t('codes.used_code_locked') : t('codes.edit_code')}
+                              aria-label={t('codes.edit_code')}
+                              disabled={code.isUsed}
+                              onClick={() => openEditDialog(code)}
                             >
                               <Edit className="h-3.5 w-3.5" />
                             </Button>
@@ -461,8 +609,15 @@ export function CodesPage() {
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8 bg-muted hover:bg-muted/80 text-foreground rounded"
+                              title={t('codes.copy_code')}
+                              aria-label={t('codes.copy_code')}
+                              onClick={() => copyToClipboard(code.code)}
                             >
-                              <Files className="h-3.5 w-3.5" />
+                              {copiedCode === code.code ? (
+                                <Check className="h-3.5 w-3.5 text-green-500" />
+                              ) : (
+                                <Files className="h-3.5 w-3.5" />
+                              )}
                             </Button>
                           </div>
                         </td>
@@ -516,7 +671,7 @@ export function CodesPage() {
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
                 >
-                  <span className="font-bold text-xs">&gt;</span>
+                  {isRtl ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
                 </Button>
                 <div className="h-8 w-8 flex items-center justify-center bg-blue-600 text-white rounded font-medium text-sm">
                   {currentPage}
@@ -528,15 +683,23 @@ export function CodesPage() {
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
                 >
-                  <span className="font-bold text-xs">&lt;</span>
+                  {isRtl ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                 </Button>
               </div>
               <div className="flex items-center gap-3 text-sm text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <span>{t('common.show')}</span>
-                  <select className="h-8 px-2 bg-transparent border rounded text-xs outline-none focus:ring-1 focus:ring-primary">
+                  <select
+                    className="h-8 px-2 bg-transparent border rounded text-xs outline-none focus:ring-1 focus:ring-primary"
+                    value={itemsPerPage}
+                    onChange={(e) => {
+                      setItemsPerPage(Number(e.target.value));
+                      setCurrentPage(1);
+                    }}
+                  >
                     <option value="10">10</option>
                     <option value="20">20</option>
+                    <option value="50">50</option>
                   </select>
                 </div>
                 <span>
@@ -631,6 +794,137 @@ export function CodesPage() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Details Dialog */}
+      <Dialog open={detailsDialogOpen} onOpenChange={setDetailsDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('codes.details_title')}</DialogTitle>
+          </DialogHeader>
+          {selectedCode && (
+            <div className="space-y-4 py-2">
+              <div className="flex items-center justify-between gap-2 bg-muted/50 rounded-lg px-3 py-2.5 border">
+                <code className="font-mono text-sm font-semibold">{selectedCode.code}</code>
+                <Button variant="ghost" size="sm" onClick={() => copyToClipboard(selectedCode.code)}>
+                  {copiedCode === selectedCode.code ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                </Button>
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <p className="text-muted-foreground text-xs">{t('codes.value')}</p>
+                  <p className="font-semibold mt-0.5">{formatCurrency(selectedCode.amount)}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground text-xs">{t('codes.status')}</p>
+                  <div className="mt-0.5">{getStatusBadge(selectedCode)}</div>
+                </div>
+                <div>
+                  <p className="text-muted-foreground text-xs">{t('codes.created_at')}</p>
+                  <p className="mt-0.5">{formatDate(selectedCode.createdAt)}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground text-xs">{t('codes.expires_at')}</p>
+                  <p className="mt-0.5">{selectedCode.expiresAt ? formatDate(selectedCode.expiresAt) : t('codes.no_expiration')}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground text-xs">{t('codes.used_at')}</p>
+                  <p className="mt-0.5">{selectedCode.usedAt ? formatDate(selectedCode.usedAt) : '-'}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground text-xs">{t('codes.used_by')}</p>
+                  <p className="mt-0.5">{(selectedCode as any).transactions?.[0]?.wallet?.user?.name || '-'}</p>
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDetailsDialogOpen(false)}>
+              {t('codes.done')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('codes.edit_title')}</DialogTitle>
+            <DialogDescription>{t('codes.edit_desc')}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveEdit}>
+            <div className="grid gap-4 py-4">
+              {selectedCode && (
+                <div className="bg-muted/50 rounded px-3 py-2 font-mono text-sm border">
+                  {selectedCode.code}
+                </div>
+              )}
+              <div className="space-y-2">
+                <Label htmlFor="editAmount">{t('codes.amount_per_code')}</Label>
+                <Input
+                  id="editAmount"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  value={editAmount}
+                  onChange={(e) => setEditAmount(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editExpiresAt">{t('codes.expiration_date')}</Label>
+                <Input
+                  id="editExpiresAt"
+                  type="datetime-local"
+                  value={editExpiresAt}
+                  onChange={(e) => setEditExpiresAt(e.target.value)}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEditDialogOpen(false)}>
+                {t('common.cancel')}
+              </Button>
+              <Button type="submit" disabled={isSavingEdit}>
+                {isSavingEdit ? (
+                  <>
+                    <Loader2 className="me-2 h-4 w-4 animate-spin" />
+                    {t('codes.generating')}
+                  </>
+                ) : (
+                  t('codes.save_changes')
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('codes.delete_title')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('codes.delete_desc')}
+              {selectedCode && (
+                <span className="block mt-2 font-mono font-semibold text-foreground">{selectedCode.code}</span>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              disabled={isDeleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDeleting ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null}
+              {t('codes.delete_confirm')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AdminLayout>
   );
 }

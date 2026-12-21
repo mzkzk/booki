@@ -173,3 +173,50 @@ export async function getFilteredRedeemCodes(filters: {
     },
   });
 }
+
+export async function updateRedeemCode(
+  id: string,
+  data: { amount?: number; expiresAt?: Date | null }
+) {
+  const existing = await prisma.redeemCode.findUnique({ where: { id } });
+  if (!existing) {
+    throw Object.assign(new Error('Redeem code not found'), { statusCode: 404 });
+  }
+  if (existing.isUsed) {
+    throw Object.assign(new Error('Cannot edit a redeemed code'), { statusCode: 400 });
+  }
+
+  return prisma.redeemCode.update({
+    where: { id },
+    data: {
+      ...(data.amount !== undefined ? { amount: data.amount } : {}),
+      ...(data.expiresAt !== undefined ? { expiresAt: data.expiresAt } : {}),
+    },
+    include: {
+      transactions: {
+        select: {
+          wallet: {
+            select: {
+              user: {
+                select: { name: true, email: true },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+export async function deleteRedeemCode(id: string) {
+  const existing = await prisma.redeemCode.findUnique({ where: { id } });
+  if (!existing) {
+    throw Object.assign(new Error('Redeem code not found'), { statusCode: 404 });
+  }
+  if (existing.isUsed) {
+    throw Object.assign(new Error('Cannot delete a redeemed code'), { statusCode: 400 });
+  }
+
+  await prisma.redeemCode.delete({ where: { id } });
+  return { success: true, id };
+}
