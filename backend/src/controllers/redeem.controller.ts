@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { AuthenticatedRequest } from '../middleware/auth';
-import { redeemCode, generateRedeemCodes, getRedeemCodes, getFilteredRedeemCodes } from '../services/redeem.service';
+import { redeemCode, generateRedeemCodes, getRedeemCodes, getFilteredRedeemCodes, updateRedeemCode, deleteRedeemCode } from '../services/redeem.service';
 
 export async function redeem(
   req: AuthenticatedRequest,
@@ -74,6 +74,38 @@ export async function filterCodes(
       search: search as string | undefined,
     });
     res.json(codes);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateCode(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const id = req.params.id as string;
+    const { amount, expiresAt } = req.body;
+    const updated = await updateRedeemCode(id, {
+      ...(amount !== undefined ? { amount } : {}),
+      ...(expiresAt !== undefined ? { expiresAt: expiresAt ? new Date(expiresAt) : null } : {}),
+    });
+    res.json(updated);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteCode(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const id = req.params.id as string;
+    const result = await deleteRedeemCode(id);
+    res.json(result);
   } catch (error) {
     next(error);
   }

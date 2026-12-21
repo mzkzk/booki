@@ -63,7 +63,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const homePath = getDefaultHomeForUser(user);
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <div dir={isRtl ? 'rtl' : 'ltr'} className="min-h-screen bg-background flex">
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div
@@ -75,7 +75,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       {/* Sidebar (RTL-aware) */}
       <aside
         className={cn(
-          'fixed inset-y-0 start-0 z-50 w-64 bg-card border-e transform transition-transform duration-200 ease-in-out lg:transform-none',
+          'fixed inset-y-0 z-50 w-64 bg-card transform transition-transform duration-200 ease-in-out lg:transform-none',
+          isRtl ? 'right-0 border-l' : 'left-0 border-r',
           sidebarOpen
             ? 'translate-x-0'
             : isRtl
@@ -177,7 +178,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       </aside>
 
       {/* Main content (RTL-aware) */}
-      <div className="flex-1 flex flex-col min-w-0 lg:ms-64">
+      <div className={cn('flex-1 flex flex-col min-w-0', isRtl ? 'lg:mr-64' : 'lg:ml-64')}>
         <header className="h-16 border-b bg-card flex items-center justify-between px-4 lg:px-8 sticky top-0 z-30">
           <div className="flex items-center gap-3">
             <Button
