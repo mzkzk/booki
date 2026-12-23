@@ -41,7 +41,7 @@ router.patch('/read-all', async (req: AuthenticatedRequest, res: Response, next:
 // Mark single notification read (ownership verified)
 router.patch('/:id/read', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {
-    const notif = await prisma.notification.findUnique({ where: { id: req.params.id } });
+    const notif = await prisma.notification.findUnique({ where: { id: req.params.id as string } });
     if (!notif || notif.userId !== req.user!.userId) {
       res.status(404).json({ error: 'Notification not found' });
       return;

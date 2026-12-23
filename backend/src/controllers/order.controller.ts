@@ -57,7 +57,7 @@ export async function refund(
   next: NextFunction
 ): Promise<void> {
   try {
-    const result = await refundOrder(req.params.id, req.user!.userId);
+    const result = await refundOrder(req.params.id as string, req.user!.userId);
     res.json(result);
   } catch (error) {
     next(error);
@@ -71,7 +71,7 @@ export async function updateStatus(
 ): Promise<void> {
   try {
     const { status } = req.body;
-    const order = await updateOrderStatus(req.params.id, status);
+    const order = await updateOrderStatus(req.params.id as string, status);
     res.json(order);
   } catch (error) {
     next(error);
@@ -84,7 +84,7 @@ export async function closeReview(
   next: NextFunction
 ): Promise<void> {
   try {
-    const order = await closeOrderReview(req.params.id);
+    const order = await closeOrderReview(req.params.id as string);
     res.json(order);
   } catch (error) {
     next(error);
@@ -97,7 +97,7 @@ export async function reopenReview(
   next: NextFunction
 ): Promise<void> {
   try {
-    const order = await reopenOrderReview(req.params.id);
+    const order = await reopenOrderReview(req.params.id as string);
     res.json(order);
   } catch (error) {
     next(error);
@@ -124,7 +124,7 @@ export async function adminGetUserCart(
   next: NextFunction
 ): Promise<void> {
   try {
-    const { userId } = req.params;
+    const userId = req.params.userId as string;
     const cartItems = await getUserCart(userId);
     res.json(cartItems);
   } catch (error) {

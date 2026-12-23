@@ -117,7 +117,7 @@ export async function getWalletByUserId(
   next: NextFunction
 ): Promise<void> {
   try {
-    const { userId } = req.params;
+    const userId = req.params.userId as string;
     const wallet = await getWalletWithHistory(userId);
     if (!wallet) {
       res.status(404).json({ error: 'Wallet not found' });
