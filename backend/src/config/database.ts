@@ -27,7 +27,21 @@ const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
 };
 
-const adapter = new PrismaPg({ connectionString: env.DATABASE_URL });
+export function normalizeDatabaseUrl(url: string): string {
+  if (!url) return url;
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.endsWith('.render.com') && !parsed.searchParams.has('sslmode')) {
+      parsed.searchParams.set('sslmode', 'verify-full');
+      return parsed.toString();
+    }
+  } catch {
+    return url;
+  }
+  return url;
+}
+
+const adapter = new PrismaPg({ connectionString: normalizeDatabaseUrl(env.DATABASE_URL) });
 
 export const prisma =
   globalForPrisma.prisma ??

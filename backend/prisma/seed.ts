@@ -8,7 +8,21 @@ dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 dotenv.config();
 
-const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL || '' });
+function normalizeDatabaseUrl(url: string): string {
+  if (!url) return url;
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.endsWith('.render.com') && !parsed.searchParams.has('sslmode')) {
+      parsed.searchParams.set('sslmode', 'verify-full');
+      return parsed.toString();
+    }
+  } catch {
+    return url;
+  }
+  return url;
+}
+
+const adapter = new PrismaPg({ connectionString: normalizeDatabaseUrl(process.env.DATABASE_URL || '') });
 const prisma = new PrismaClient({ adapter });
 
 const ALL_PERMISSIONS = [
