@@ -1,5 +1,13 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import api from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
+import {
+  DEFAULT_STORE_COLOR,
+  clearLegacyGlobalAccent,
+  readStoredUserAccent,
+  resolveActiveAccentColor,
+  writeStoredUserAccent,
+} from '@/lib/accentColor';
 
 interface SettingsData {
   storeName: string;
@@ -67,51 +75,35 @@ export function hexToHsl(hex: string): string {
   return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
 }
 
-const USER_ACCENT_KEY = 'userAccentColor';
-const DEFAULT_STORE_COLOR = '#7c3aed';
-
-function isValidHex(hex: string | null): hex is string {
-  return typeof hex === 'string' && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(hex.trim());
-}
-
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const userId = user?.id ?? null;
+
   const [settings, setSettings] = useState<SettingsData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [userAccentColor, setUserAccentColorState] = useState<string | null>(() => {
-    try {
-      const saved = localStorage.getItem(USER_ACCENT_KEY);
-      return isValidHex(saved) ? saved.trim() : null;
-    } catch {
-      return null;
-    }
-  });
+  const [userAccentColor, setUserAccentColorState] = useState<string | null>(null);
 
-  const applyThemeColor = (hex: string) => {
+  const applyThemeColor = useCallback((hex: string) => {
     if (!hex) return;
     const root = document.documentElement;
     const hsl = hexToHsl(hex);
     root.style.setProperty('--primary', hsl);
     root.style.setProperty('--ring', hsl);
-  };
+  }, []);
 
   const storeThemeColor = settings?.themeColor || DEFAULT_STORE_COLOR;
 
-  const setUserAccentColor = (hex: string | null) => {
-    const cleaned = hex?.trim() || null;
-    if (cleaned && isValidHex(cleaned)) {
-      localStorage.setItem(USER_ACCENT_KEY, cleaned);
-      setUserAccentColorState(cleaned);
-      applyThemeColor(cleaned);
-    } else {
-      localStorage.removeItem(USER_ACCENT_KEY);
-      setUserAccentColorState(null);
-      applyThemeColor(settings?.themeColor || DEFAULT_STORE_COLOR);
-    }
-  };
+  const setUserAccentColor = useCallback(
+    (hex: string | null) => {
+      const saved = writeStoredUserAccent(localStorage, userId, hex);
+      setUserAccentColorState(saved);
+      applyThemeColor(resolveActiveAccentColor(saved, settings?.themeColor, DEFAULT_STORE_COLOR));
+    },
+    [userId, settings?.themeColor, applyThemeColor]
+  );
 
-  const applySettingsToDom = (data: SettingsData) => {
+  const applyThemeModeFallback = (data: SettingsData) => {
     const root = document.documentElement;
-
     // Respect the user's explicit localStorage theme choice; only apply server default if none saved
     const savedTheme = localStorage.getItem('theme');
     if (savedTheme !== 'light' && savedTheme !== 'dark') {
@@ -123,16 +115,9 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         root.classList.remove('dark');
       }
     }
-
-    const savedAccent = localStorage.getItem(USER_ACCENT_KEY);
-    if (isValidHex(savedAccent)) {
-      applyThemeColor(savedAccent.trim());
-    } else if (data.themeColor) {
-      applyThemeColor(data.themeColor);
-    }
   };
 
-  const fetchSettings = async () => {
+  const fetchSettings = useCallback(async () => {
     try {
       const { data } = await api.get('/settings');
       if (data) {
@@ -152,22 +137,28 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
           storeLogo: data.storeLogo || '',
         };
         setSettings(parsedSettings);
-        applySettingsToDom(parsedSettings);
+        applyThemeModeFallback(parsedSettings);
       }
     } catch (error) {
       console.error('Failed to load settings:', error);
     } finally {
       setIsLoading(false);
     }
-  };
-
-  useEffect(() => {
-    const savedAccent = localStorage.getItem(USER_ACCENT_KEY);
-    if (isValidHex(savedAccent)) {
-      applyThemeColor(savedAccent.trim());
-    }
-    fetchSettings();
   }, []);
+
+  // Remove legacy global accent key once so it can never leak across user accounts
+  useEffect(() => {
+    clearLegacyGlobalAccent(localStorage);
+    fetchSettings();
+  }, [fetchSettings]);
+
+  // Reload the active user's own accent palette whenever the signed-in user changes
+  useEffect(() => {
+    if (isAuthLoading) return;
+    const savedForUser = readStoredUserAccent(localStorage, userId);
+    setUserAccentColorState(savedForUser);
+    applyThemeColor(resolveActiveAccentColor(savedForUser, storeThemeColor, DEFAULT_STORE_COLOR));
+  }, [userId, isAuthLoading, storeThemeColor, applyThemeColor]);
 
   return (
     <SettingsContext.Provider

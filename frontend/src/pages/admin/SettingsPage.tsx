@@ -159,7 +159,6 @@ export function SettingsPage() {
         themeMode: themeModeState,
         storeLogo,
       });
-      applyThemeColor(validHex);
       await refreshSettings();
       toast({ title: t('toast.success'), description: t('toast.settings_saved'), variant: 'success' });
     } catch {
