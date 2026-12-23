@@ -16,9 +16,9 @@ import {
   Monitor,
   Shield,
   RotateCcw,
-  Facebook,
-  Twitter,
-  Instagram,
+  Globe,
+  MessageCircle,
+  Share2,
   Mail,
   LayoutGrid,
   List,
@@ -347,7 +347,7 @@ export function ShopPage() {
                 {t('shop.footer_description')}
               </p>
               <div className="flex gap-3">
-                {[Facebook, Twitter, Instagram, Mail].map((Icon, i) => (
+                {[Globe, MessageCircle, Share2, Mail].map((Icon, i) => (
                   <a
                     key={i}
                     href="#"

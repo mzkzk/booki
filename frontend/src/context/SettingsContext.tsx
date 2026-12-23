@@ -22,6 +22,9 @@ interface SettingsContextType {
   isLoading: boolean;
   refreshSettings: () => Promise<void>;
   applyThemeColor: (hex: string) => void;
+  userAccentColor: string | null;
+  storeThemeColor: string;
+  setUserAccentColor: (hex: string | null) => void;
 }
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -64,9 +67,24 @@ export function hexToHsl(hex: string): string {
   return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
 }
 
+const USER_ACCENT_KEY = 'userAccentColor';
+const DEFAULT_STORE_COLOR = '#7c3aed';
+
+function isValidHex(hex: string | null): hex is string {
+  return typeof hex === 'string' && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(hex.trim());
+}
+
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<SettingsData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [userAccentColor, setUserAccentColorState] = useState<string | null>(() => {
+    try {
+      const saved = localStorage.getItem(USER_ACCENT_KEY);
+      return isValidHex(saved) ? saved.trim() : null;
+    } catch {
+      return null;
+    }
+  });
 
   const applyThemeColor = (hex: string) => {
     if (!hex) return;
@@ -74,6 +92,21 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     const hsl = hexToHsl(hex);
     root.style.setProperty('--primary', hsl);
     root.style.setProperty('--ring', hsl);
+  };
+
+  const storeThemeColor = settings?.themeColor || DEFAULT_STORE_COLOR;
+
+  const setUserAccentColor = (hex: string | null) => {
+    const cleaned = hex?.trim() || null;
+    if (cleaned && isValidHex(cleaned)) {
+      localStorage.setItem(USER_ACCENT_KEY, cleaned);
+      setUserAccentColorState(cleaned);
+      applyThemeColor(cleaned);
+    } else {
+      localStorage.removeItem(USER_ACCENT_KEY);
+      setUserAccentColorState(null);
+      applyThemeColor(settings?.themeColor || DEFAULT_STORE_COLOR);
+    }
   };
 
   const applySettingsToDom = (data: SettingsData) => {
@@ -91,7 +124,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    if (data.themeColor) {
+    const savedAccent = localStorage.getItem(USER_ACCENT_KEY);
+    if (isValidHex(savedAccent)) {
+      applyThemeColor(savedAccent.trim());
+    } else if (data.themeColor) {
       applyThemeColor(data.themeColor);
     }
   };
@@ -111,7 +147,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
           showProducts: data.showProducts !== 'false',
           reviewOrders: data.reviewOrders === 'true',
           maintenanceMode: data.maintenanceMode === 'true',
-          themeColor: data.themeColor || '#7c3aed',
+          themeColor: data.themeColor || DEFAULT_STORE_COLOR,
           themeMode: (data.themeMode as 'light' | 'dark') || 'dark',
           storeLogo: data.storeLogo || '',
         };
@@ -126,6 +162,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
+    const savedAccent = localStorage.getItem(USER_ACCENT_KEY);
+    if (isValidHex(savedAccent)) {
+      applyThemeColor(savedAccent.trim());
+    }
     fetchSettings();
   }, []);
 
@@ -136,6 +176,9 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         refreshSettings: fetchSettings,
         applyThemeColor,
+        userAccentColor,
+        storeThemeColor,
+        setUserAccentColor,
       }}
     >
       {children}

@@ -28,7 +28,7 @@ export async function getBookById(
 ): Promise<void> {
   try {
     const book = await prisma.book.findUnique({
-      where: { id: req.params.id },
+      where: { id: req.params.id as string },
     });
 
     if (!book) {
@@ -75,7 +75,7 @@ export async function updateBook(
 ): Promise<void> {
   try {
     const book = await prisma.book.update({
-      where: { id: req.params.id },
+      where: { id: req.params.id as string },
       data: req.body,
     });
     res.json(book);
@@ -90,8 +90,9 @@ export async function updateBookAvailability(
   next: NextFunction
 ): Promise<void> {
   try {
+    const id = req.params.id as string;
     const existing = await prisma.book.findUnique({
-      where: { id: req.params.id },
+      where: { id },
     });
     if (!existing) {
       res.status(404).json({ error: 'Book not found' });
@@ -99,7 +100,7 @@ export async function updateBookAvailability(
     }
 
     const book = await prisma.book.update({
-      where: { id: req.params.id },
+      where: { id },
       data: { isAvailable: Boolean(req.body.isAvailable) },
     });
     res.json(book);
@@ -115,7 +116,7 @@ export async function deleteBook(
 ): Promise<void> {
   try {
     await prisma.book.delete({
-      where: { id: req.params.id },
+      where: { id: req.params.id as string },
     });
     res.json({ success: true });
   } catch (error) {

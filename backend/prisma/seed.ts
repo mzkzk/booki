@@ -1,7 +1,15 @@
+import path from 'path';
+import dotenv from 'dotenv';
 import { PrismaClient, Role } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
 import bcrypt from 'bcryptjs';
 
-const prisma = new PrismaClient();
+dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
+dotenv.config({ path: path.resolve(process.cwd(), '.env') });
+dotenv.config();
+
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL || '' });
+const prisma = new PrismaClient({ adapter });
 
 const ALL_PERMISSIONS = [
   'manage_books',

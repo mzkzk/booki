@@ -36,7 +36,7 @@ export async function addUser(req: AuthenticatedRequest, res: Response, next: Ne
 
 export async function toggleUserStatus(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { id } = req.params;
+    const id = req.params.id as string;
     const { isActive } = req.body;
     const user = await updateUserStatus(id, isActive);
     res.json(user);
@@ -47,7 +47,7 @@ export async function toggleUserStatus(req: AuthenticatedRequest, res: Response,
 
 export async function editUser(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { id } = req.params;
+    const id = req.params.id as string;
     const { name, email, password, role, permissions } = req.body;
     // Allow users to update their own password (without role/permission escalation)
     const user = await updateUser(
@@ -64,7 +64,7 @@ export async function editUser(req: AuthenticatedRequest, res: Response, next: N
 
 export async function removeUser(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { id } = req.params;
+    const id = req.params.id as string;
     await deleteUser(id);
     res.json({ success: true });
   } catch (error) {
