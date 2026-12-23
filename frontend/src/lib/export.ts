@@ -122,14 +122,20 @@ export function exportWorkbook({ filenameBase, format, isRtl = false, sheets }: 
       data: [headerRow, ...dataRows],
       columns: computeColWidths(sheet.headers, sheet.rows),
       rightToLeft: Boolean(isRtl),
-      autoFilter: sheet.headers.length > 0,
+      autoFilter:
+        sheet.headers.length > 0
+          ? {
+              from: { row: 1, column: 1 },
+              to: { row: Math.max(dataRows.length + 1, 1), column: sheet.headers.length },
+            }
+          : undefined,
     };
 
     return sheetConfig;
   });
 
   const filename = `booki_${safeBase}_${dateStamp}.xlsx`;
-  void writeXlsxFile(workbookSheets)
+  void writeXlsxFile(workbookSheets, { worker: false })
     .toFile(filename)
     .catch((err) => {
       console.error('Failed to generate XLSX export:', err);
