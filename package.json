@@ -29,6 +29,8 @@
     "esbuild@0.25.12": true
   },
   "overrides": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0"
   }
