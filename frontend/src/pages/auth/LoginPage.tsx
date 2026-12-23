@@ -4,14 +4,13 @@ import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { BookOpen, Loader2, Eye, EyeOff, Mail, Lock, Globe, Sun, Moon, Zap, Shield, Cloud } from 'lucide-react';
+import { BookOpen, Loader2, Eye, EyeOff, Mail, Lock, Zap, Shield, Cloud } from 'lucide-react';
 import { handleApiError } from '@/lib/api';
 import { useTranslation } from 'react-i18next';
-import { useThemeLang } from '@/context/ThemeLangContext';
+import { ThemeLangToggle } from '@/components/ui/ThemeLangToggle';
 
 export function LoginPage() {
   const { t } = useTranslation();
-  const { theme, toggleTheme, language, changeLanguage } = useThemeLang();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -46,24 +45,7 @@ export function LoginPage() {
         </div>
 
         <div className="absolute top-6 end-8 z-10">
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => changeLanguage(language === 'en' ? 'ar' : 'en')}
-              className="text-white/70 hover:text-white hover:bg-white/10"
-            >
-              <Globe className="h-5 w-5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleTheme}
-              className="text-white/70 hover:text-white hover:bg-white/10"
-            >
-              {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
-            </Button>
-          </div>
+          <ThemeLangToggle buttonClassName="text-white/70 hover:text-white hover:bg-white/10" />
         </div>
 
         <div className="relative z-10 max-w-lg text-center">
@@ -112,24 +94,7 @@ export function LoginPage() {
       {/* Right Login Form Panel */}
       <div className="w-full lg:w-1/2 flex items-center justify-center bg-background p-6 sm:p-12 relative transition-colors">
         <div className="absolute top-6 end-6 z-10 lg:hidden">
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => changeLanguage(language === 'en' ? 'ar' : 'en')}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <Globe className="h-5 w-5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleTheme}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
-            </Button>
-          </div>
+          <ThemeLangToggle buttonClassName="text-muted-foreground hover:text-foreground" />
         </div>
 
         <div className="w-full max-w-md">

@@ -8,17 +8,21 @@ import { formatCurrency } from '@/lib/utils';
 import type { CartItem } from '@/types';
 import api from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
+import { useAuth } from '@/context/AuthContext';
+import { APP_EVENTS, emitAppEvent } from '@/lib/events';
 
 // Simple Sheet component since we haven't generated it
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 interface CartDrawerProps {
   cartCount: number;
-  onCartUpdate: () => void;
+  onCartUpdate: (nextCount?: number) => void | Promise<void>;
+  onOrderPlaced?: () => void | Promise<void>;
 }
 
-export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
+export function CartDrawer({ cartCount, onCartUpdate, onOrderPlaced }: CartDrawerProps) {
   const { t } = useTranslation();
+  const { refreshUser } = useAuth();
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -61,7 +65,7 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
     try {
       await api.delete('/cart');
       setItems([]);
-      onCartUpdate();
+      onCartUpdate(0);
     } catch (error) {
       toast({ title: t('toast.error'), description: t('toast.failed_clear_cart'), variant: 'destructive' });
     }
@@ -73,10 +77,13 @@ export function CartDrawer({ cartCount, onCartUpdate }: CartDrawerProps) {
     try {
       const cartItemIds = items.map((item) => item.id);
       await api.post('/orders', { cartItemIds });
-      toast({ title: t('toast.success'), description: t('toast.order_placed'), variant: 'success' });
       setItems([]);
-      onCartUpdate();
+      onCartUpdate(0);
       setIsOpen(false);
+      toast({ title: t('toast.success'), description: t('toast.order_placed'), variant: 'success' });
+      emitAppEvent(APP_EVENTS.NOTIFICATIONS_UPDATED);
+      void refreshUser();
+      void onOrderPlaced?.();
     } catch (error: any) {
       toast({
         title: t('toast.error'),

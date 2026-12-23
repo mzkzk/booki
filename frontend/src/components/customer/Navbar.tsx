@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { ThemeLangToggle } from '@/components/ui/ThemeLangToggle';
 import { getDefaultHomeForUser } from '@/components/auth/ProtectedRoute';
+import { APP_EVENTS, onAppEvent } from '@/lib/events';
 
 interface NavbarProps {
   children?: React.ReactNode;
@@ -69,7 +70,11 @@ export function Navbar({ children, searchValue, onSearchChange, searchPlaceholde
     if (!user) return;
     fetchNotifications();
     const timer = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(timer);
+    const unsubscribe = onAppEvent(APP_EVENTS.NOTIFICATIONS_UPDATED, fetchNotifications);
+    return () => {
+      clearInterval(timer);
+      unsubscribe();
+    };
   }, [user, fetchNotifications]);
 
   const markAsRead = async (id: string) => {

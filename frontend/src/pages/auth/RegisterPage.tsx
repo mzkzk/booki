@@ -52,7 +52,7 @@ export function RegisterPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4 relative">
       <div className="absolute top-4 end-4">
-        <ThemeLangToggle />
+        <ThemeLangToggle showColorPicker={false} />
       </div>
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1 text-center">

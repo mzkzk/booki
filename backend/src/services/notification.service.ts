@@ -1,5 +1,5 @@
 import { prisma } from '../config/database';
-import { sendMail } from '../utils/mail';
+import { enqueueEmail } from './emailWorker';
 
 export const ORDER_STATUS_MESSAGES: Record<
   string,
@@ -95,14 +95,15 @@ export async function notifyOrderStatusChange(params: {
     },
   });
 
-  // Also trigger email notification if SMTP is configured
-  try {
-    const user = await prisma.user.findUnique({
+  // Queue email in the background worker so API responses never block on SMTP
+  void prisma.user
+    .findUnique({
       where: { id: params.userId },
       select: { email: true, name: true },
-    });
-    if (user?.email) {
-      await sendMail({
+    })
+    .then((user) => {
+      if (!user?.email) return;
+      enqueueEmail({
         to: user.email,
         subject: `Booki - ${template.titleEn} / ${template.titleAr} (#${shortId})`,
         html: `<div dir="rtl" style="font-family:Arial,sans-serif;padding:20px;">
@@ -115,9 +116,10 @@ export async function notifyOrderStatusChange(params: {
             <p>Order ID: <strong>#${shortId}</strong></p>
           </div>
         </div>`,
+        tag: `order:${params.status}:${shortId}`,
       });
-    }
-  } catch (err) {
-    console.warn('[NOTIFY] Email notification skipped/failed:', err);
-  }
+    })
+    .catch((err) => {
+      console.warn('[NOTIFY] Failed to enqueue order email:', err);
+    });
 }

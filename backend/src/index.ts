@@ -7,7 +7,8 @@ import cookieParser from 'cookie-parser';
 import { env } from './config/env';
 import { prisma } from './config/database';
 import { errorHandler } from './middleware/errorHandler';
-import { transporter } from './utils/mail';
+import { transporter, isSmtpConfigured } from './utils/mail';
+import { stopEmailWorker } from './services/emailWorker';
 
 // Routes
 import authRoutes from './routes/auth.routes';
@@ -56,6 +57,14 @@ app.get('/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+// Disable caching on dynamic API responses so UI always reflects latest DB state
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+});
+
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/books', bookRoutes);
@@ -100,14 +109,16 @@ const server = app.listen(PORT, '0.0.0.0', async () => {
     console.warn('[DB] DATABASE_URL is not set — configure PostgreSQL in .env before handling database requests');
   }
 
-  // Only verify SMTP when credentials are explicitly configured
-  if (env.SMTP_USER && env.SMTP_PASS) {
-    try {
-      await transporter.verify();
-      console.log('[MAIL] SMTP connection verified successfully');
-    } catch (err) {
-      console.warn('[MAIL] SMTP connection failed:', err);
-    }
+  // Verify SMTP in the background when credentials are explicitly configured
+  if (isSmtpConfigured()) {
+    void transporter
+      .verify()
+      .then(() => {
+        console.log('[MAIL] SMTP connection verified successfully');
+      })
+      .catch((err) => {
+        console.warn('[MAIL] SMTP connection failed:', err);
+      });
   } else {
     console.warn('[MAIL] SMTP credentials not configured — email sending disabled');
   }
@@ -115,6 +126,7 @@ const server = app.listen(PORT, '0.0.0.0', async () => {
 
 const shutdown = async () => {
   server.close(async () => {
+    await stopEmailWorker(5000);
     await prisma.$disconnect();
     process.exit(0);
   });

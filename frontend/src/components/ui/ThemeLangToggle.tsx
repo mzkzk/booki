@@ -24,7 +24,12 @@ const ACCENT_PRESETS = [
   "#475569", // Slate
 ];
 
-export function ThemeLangToggle() {
+interface ThemeLangToggleProps {
+  showColorPicker?: boolean;
+  buttonClassName?: string;
+}
+
+export function ThemeLangToggle({ showColorPicker = true, buttonClassName }: ThemeLangToggleProps = {}) {
   const { theme, toggleTheme, language, changeLanguage } = useThemeLang();
   const { userAccentColor, storeThemeColor, setUserAccentColor } = useSettings();
   const { t } = useTranslation();
@@ -35,7 +40,7 @@ export function ThemeLangToggle() {
     <div className="flex items-center gap-1 sm:gap-2">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" title={t('common.language')}>
+          <Button variant="ghost" size="icon" className={buttonClassName} title={t('common.language')}>
             <Globe className="h-[1.2rem] w-[1.2rem]" />
             <span className="sr-only">{t('common.toggle_language')}</span>
           </Button>
@@ -50,9 +55,10 @@ export function ThemeLangToggle() {
         </DropdownMenuContent>
       </DropdownMenu>
 
+      {showColorPicker && (
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant="ghost" size="icon" className="relative" title={t('common.accent_color')}>
+          <Button variant="ghost" size="icon" className={`relative ${buttonClassName || ''}`} title={t('common.accent_color')}>
             <Palette className="h-[1.2rem] w-[1.2rem]" />
             <span
               className="absolute bottom-1.5 end-1.5 h-2 w-2 rounded-full ring-2 ring-background"
@@ -112,8 +118,9 @@ export function ThemeLangToggle() {
           </div>
         </PopoverContent>
       </Popover>
+      )}
 
-      <Button variant="ghost" size="icon" onClick={toggleTheme} title={t('common.theme')}>
+      <Button variant="ghost" size="icon" className={buttonClassName} onClick={toggleTheme} title={t('common.theme')}>
         {theme === 'light' ? (
           <Moon className="h-[1.2rem] w-[1.2rem] transition-all" />
         ) : (

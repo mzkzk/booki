@@ -100,10 +100,14 @@ export function ShopPage() {
     }
   };
 
-  const fetchCartCount = async () => {
+  const fetchCartCount = async (nextCount?: number) => {
+    if (typeof nextCount === 'number') {
+      setCartCount(nextCount);
+      return;
+    }
     try {
       const { data } = await api.get('/cart');
-      setCartCount(data.reduce((sum: number, item: any) => sum + item.quantity, 0));
+      setCartCount(Array.isArray(data) ? data.reduce((sum: number, item: any) => sum + item.quantity, 0) : 0);
     } catch {
       setCartCount(0);
     }
@@ -129,7 +133,14 @@ export function ShopPage() {
           <Badge variant="outline" className="text-sm hidden sm:flex border-primary/30 bg-primary/5">
             {t('shop.balance')}: {formatCurrency(user?.wallet?.balance || 0)}
           </Badge>
-          <CartDrawer cartCount={cartCount} onCartUpdate={fetchCartCount} />
+          <CartDrawer
+            cartCount={cartCount}
+            onCartUpdate={fetchCartCount}
+            onOrderPlaced={() => {
+              void fetchBooks();
+              void fetchStats();
+            }}
+          />
         </div>
       </Navbar>
 

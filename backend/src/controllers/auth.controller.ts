@@ -10,7 +10,8 @@ import {
   verifyRefreshToken,
 } from '../utils/jwt';
 import { AuthenticatedRequest } from '../middleware/auth';
-import { sendMail, buildResetPasswordEmail } from '../utils/mail';
+import { buildResetPasswordEmail } from '../utils/mail';
+import { enqueueEmail } from '../services/emailWorker';
 
 export async function register(
   req: Request,
@@ -259,13 +260,17 @@ export async function forgotPassword(
       },
     });
 
-    console.log('[AUTH] Reset code stored in DB. Sending email to:', user.email);
+    console.log('[AUTH] Reset code stored in DB. Queueing email to:', user.email);
 
     const { subject, html } = buildResetPasswordEmail(code);
 
-    await sendMail({ to: user.email, subject, html });
+    enqueueEmail({
+      to: user.email,
+      subject,
+      html,
+      tag: 'auth:password-reset',
+    });
 
-    console.log('[AUTH] Reset email sent successfully to:', user.email);
     res.json({ message: 'If an account exists, a reset email has been sent.' });
   } catch (error) {
     console.error('[AUTH] Forgot password error:', error);

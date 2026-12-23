@@ -14,6 +14,11 @@ const CHARGING_STATUSES: string[] = [
 
 const REVERSAL_STATUSES: string[] = [OrderStatus.REFUNDED, OrderStatus.CANCELLED];
 
+const TX_OPTIONS = {
+  maxWait: 10000,
+  timeout: 15000,
+};
+
 const ORDER_INCLUDE = {
   user: {
     select: { name: true, email: true },
@@ -121,7 +126,7 @@ export async function createOrder(userId: string, cartItemIds: string[]) {
     });
 
     return createdOrder;
-  });
+  }, TX_OPTIONS);
 
   // Notify customer that order is received and pending review
   await notifyOrderStatusChange({
@@ -254,7 +259,7 @@ export async function closeOrderReview(orderId: string) {
       },
       include: ORDER_INCLUDE,
     });
-  });
+  }, TX_OPTIONS);
 
   await notifyOrderStatusChange({
     userId: updated.userId,
@@ -303,7 +308,7 @@ export async function reopenOrderReview(orderId: string) {
       },
       include: ORDER_INCLUDE,
     });
-  });
+  }, TX_OPTIONS);
 
   await notifyOrderStatusChange({
     userId: updated.userId,
@@ -368,7 +373,7 @@ export async function refundOrder(orderId: string, _adminId: string) {
       userId: order.userId,
       orderId: order.id,
     };
-  });
+  }, TX_OPTIONS);
 
   await notifyOrderStatusChange({
     userId: result.userId,
@@ -458,7 +463,7 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
       },
       include: ORDER_INCLUDE,
     });
-  });
+  }, TX_OPTIONS);
 
   await notifyOrderStatusChange({
     userId: updated.userId,

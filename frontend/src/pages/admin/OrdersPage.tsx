@@ -48,11 +48,12 @@ import { useAuth } from '@/context/AuthContext';
 import { useThemeLang } from '@/context/ThemeLangContext';
 import { exportWorkbook, type ExportFormat } from '@/lib/export';
 import { ORDER_LIFECYCLE_STEPS, type Order } from '@/types';
+import { APP_EVENTS, emitAppEvent } from '@/lib/events';
 import api from '@/lib/api';
 
 export function OrdersAdminPage() {
   const { t } = useTranslation();
-  const { hasPermission } = useAuth();
+  const { hasPermission, refreshUser } = useAuth();
   const { language } = useThemeLang();
   const isRtl = language === 'ar';
   const canExport = hasPermission('export_data');
@@ -62,6 +63,7 @@ export function OrdersAdminPage() {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
 
   const [refundDialogOpen, setRefundDialogOpen] = useState(false);
   const [refundingOrder, setRefundingOrder] = useState<Order | null>(null);
@@ -107,20 +109,29 @@ export function OrdersAdminPage() {
     setViewDialogOpen(true);
   };
 
-  const syncOrderInState = (updated: Order) => {
-    setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
-    if (viewOrder && viewOrder.id === updated.id) {
-      setViewOrder(updated);
+  const syncOrderInState = async (updated: Partial<Order> | null | undefined) => {
+    if (!updated || !updated.id) {
+      await fetchOrders();
+      return;
     }
+    setOrders((prev) =>
+      prev.map((o) => (o.id === updated.id ? ({ ...o, ...updated } as Order) : o))
+    );
+    setViewOrder((prev) =>
+      prev && prev.id === updated.id ? ({ ...prev, ...updated } as Order) : prev
+    );
   };
 
   const handleRefund = async () => {
     if (!refundingOrder) return;
     setIsUpdating(true);
+    setUpdatingOrderId(refundingOrder.id);
     try {
       await api.post(`/orders/${refundingOrder.id}/refund`);
       toast({ title: t('toast.success'), description: t('toast.order_refunded'), variant: 'success' });
       await fetchOrders();
+      emitAppEvent(APP_EVENTS.NOTIFICATIONS_UPDATED);
+      void refreshUser();
     } catch (error: any) {
       toast({
         title: t('toast.error'),
@@ -129,6 +140,7 @@ export function OrdersAdminPage() {
       });
     } finally {
       setIsUpdating(false);
+      setUpdatingOrderId(null);
       setRefundDialogOpen(false);
       setRefundingOrder(null);
     }
@@ -136,10 +148,13 @@ export function OrdersAdminPage() {
 
   const handleUpdateStatus = async (orderId: string, status: string) => {
     setIsUpdating(true);
+    setUpdatingOrderId(orderId);
     try {
       const { data } = await api.put(`/orders/${orderId}/status`, { status });
+      await syncOrderInState(data);
       toast({ title: t('toast.success'), description: t('toast.order_updated'), variant: 'success' });
-      syncOrderInState(data);
+      emitAppEvent(APP_EVENTS.NOTIFICATIONS_UPDATED);
+      void refreshUser();
     } catch (error: any) {
       toast({
         title: t('toast.error'),
@@ -148,19 +163,23 @@ export function OrdersAdminPage() {
       });
     } finally {
       setIsUpdating(false);
+      setUpdatingOrderId(null);
     }
   };
 
   const handleCloseReview = async (orderId: string) => {
     setIsUpdating(true);
+    setUpdatingOrderId(orderId);
     try {
       const { data } = await api.post(`/orders/${orderId}/review/close`);
+      await syncOrderInState(data);
       toast({
         title: t('toast.success'),
         description: t('orders.review_closed_success'),
         variant: 'success',
       });
-      syncOrderInState(data);
+      emitAppEvent(APP_EVENTS.NOTIFICATIONS_UPDATED);
+      void refreshUser();
     } catch (error: any) {
       toast({
         title: t('toast.error'),
@@ -169,19 +188,23 @@ export function OrdersAdminPage() {
       });
     } finally {
       setIsUpdating(false);
+      setUpdatingOrderId(null);
     }
   };
 
   const handleReopenReview = async (orderId: string) => {
     setIsUpdating(true);
+    setUpdatingOrderId(orderId);
     try {
       const { data } = await api.post(`/orders/${orderId}/review/reopen`);
+      await syncOrderInState(data);
       toast({
         title: t('toast.success'),
         description: t('orders.review_reopened_success'),
         variant: 'success',
       });
-      syncOrderInState(data);
+      emitAppEvent(APP_EVENTS.NOTIFICATIONS_UPDATED);
+      void refreshUser();
     } catch (error: any) {
       toast({
         title: t('toast.error'),
@@ -190,6 +213,7 @@ export function OrdersAdminPage() {
       });
     } finally {
       setIsUpdating(false);
+      setUpdatingOrderId(null);
     }
   };
 
@@ -402,28 +426,36 @@ export function OrdersAdminPage() {
                             <div className="flex items-center justify-end gap-1.5">
                               {!isTerminal && (
                                 isClosed ? (
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={isUpdating}
-                                    onClick={() => handleReopenReview(order.id)}
-                                    className="h-8 text-xs border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 whitespace-nowrap"
-                                  >
-                                    <Unlock className="h-3.5 w-3.5 me-1" />
-                                    {t('orders.reopen_review')}
-                                  </Button>
-                                ) : (
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={isUpdating}
-                                    onClick={() => handleCloseReview(order.id)}
-                                    className="h-8 text-xs border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 whitespace-nowrap"
-                                  >
-                                    <Lock className="h-3.5 w-3.5 me-1" />
-                                    {t('orders.close_review')}
-                                  </Button>
-                                )
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      disabled={isUpdating}
+                                      onClick={() => handleReopenReview(order.id)}
+                                      className="h-8 text-xs border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 whitespace-nowrap"
+                                    >
+                                      {updatingOrderId === order.id ? (
+                                        <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
+                                      ) : (
+                                        <Unlock className="h-3.5 w-3.5 me-1" />
+                                      )}
+                                      {t('orders.reopen_review')}
+                                    </Button>
+                                  ) : (
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      disabled={isUpdating}
+                                      onClick={() => handleCloseReview(order.id)}
+                                      className="h-8 text-xs border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 whitespace-nowrap"
+                                    >
+                                      {updatingOrderId === order.id ? (
+                                        <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
+                                      ) : (
+                                        <Lock className="h-3.5 w-3.5 me-1" />
+                                      )}
+                                      {t('orders.close_review')}
+                                    </Button>
+                                  )
                               )}
                               <Button
                                 variant="outline"
@@ -520,7 +552,11 @@ export function OrdersAdminPage() {
                       onClick={() => handleCloseReview(viewOrder.id)}
                       className="bg-emerald-600 hover:bg-emerald-700 text-white"
                     >
-                      <Lock className="h-3.5 w-3.5 me-1.5" />
+                      {updatingOrderId === viewOrder.id ? (
+                        <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />
+                      ) : (
+                        <Lock className="h-3.5 w-3.5 me-1.5" />
+                      )}
                       {t('orders.close_review')}
                     </Button>
                     <Button
@@ -530,7 +566,11 @@ export function OrdersAdminPage() {
                       onClick={() => handleReopenReview(viewOrder.id)}
                       className="border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10"
                     >
-                      <Unlock className="h-3.5 w-3.5 me-1.5" />
+                      {updatingOrderId === viewOrder.id ? (
+                        <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />
+                      ) : (
+                        <Unlock className="h-3.5 w-3.5 me-1.5" />
+                      )}
                       {t('orders.reopen_review')}
                     </Button>
                   </div>

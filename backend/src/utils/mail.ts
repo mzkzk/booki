@@ -9,6 +9,9 @@ export const transporter = nodemailer.createTransport({
     user: env.SMTP_USER,
     pass: env.SMTP_PASS,
   },
+  connectionTimeout: 8000,
+  greetingTimeout: 8000,
+  socketTimeout: 10000,
 });
 
 interface SendMailOptions {
@@ -17,8 +20,12 @@ interface SendMailOptions {
   html: string;
 }
 
+export function isSmtpConfigured(): boolean {
+  return Boolean(env.SMTP_USER && env.SMTP_PASS);
+}
+
 export async function sendMail({ to, subject, html }: SendMailOptions): Promise<void> {
-  if (!env.SMTP_USER || !env.SMTP_PASS) {
+  if (!isSmtpConfigured()) {
     console.warn('[MAIL] SMTP not configured — skipping email send to:', to, '| Subject:', subject);
     return;
   }
