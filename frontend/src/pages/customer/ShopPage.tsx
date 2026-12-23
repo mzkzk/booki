@@ -161,7 +161,11 @@ export function ShopPage() {
                 {t('shop.hero_description')}
               </p>
               <div className="flex flex-wrap gap-4">
-                <Button size="lg" className="bg-primary hover:bg-primary/90 text-white px-8">
+                <Button
+                  size="lg"
+                  className="bg-primary hover:bg-primary/90 text-white px-8"
+                  onClick={() => document.getElementById('books')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                >
                   {t('shop.browse_books')}
                   <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
@@ -216,7 +220,7 @@ export function ShopPage() {
         </div>
       </section>
 
-      <section className="container mx-auto px-4 py-12">
+      <section id="books" className="container mx-auto px-4 py-12 scroll-mt-16">
         <div className="flex items-center justify-between mb-8">
           <h2 className="text-2xl md:text-3xl font-extrabold">{t('shop.popular_books')}</h2>
         </div>
