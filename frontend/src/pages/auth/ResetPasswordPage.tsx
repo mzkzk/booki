@@ -153,14 +153,14 @@ export function ResetPasswordPage() {
       </div>
 
       {/* Right Form Panel */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center bg-[#0a0a1a] p-6 sm:p-12 relative">
+      <div className="w-full lg:w-1/2 flex items-center justify-center bg-background p-6 sm:p-12 relative transition-colors">
         <div className="absolute top-6 end-6 z-10 lg:hidden">
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
               size="icon"
               onClick={() => changeLanguage(language === 'en' ? 'ar' : 'en')}
-              className="text-white/70 hover:text-white hover:bg-white/10"
+              className="text-muted-foreground hover:text-foreground"
             >
               <Globe className="h-5 w-5" />
             </Button>
@@ -168,7 +168,7 @@ export function ResetPasswordPage() {
               variant="ghost"
               size="icon"
               onClick={toggleTheme}
-              className="text-white/70 hover:text-white hover:bg-white/10"
+              className="text-muted-foreground hover:text-foreground"
             >
               {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
             </Button>
@@ -176,34 +176,34 @@ export function ResetPasswordPage() {
         </div>
 
         <div className="w-full max-w-md">
-          <div className="bg-[#111127] border border-white/10 rounded-2xl p-8 shadow-2xl">
+          <div className="bg-card border border-border rounded-2xl p-8 shadow-xl transition-colors">
             {/* Header */}
             <div className="text-center mb-8">
               <div className="flex justify-center mb-4">
-                <BookOpen className="h-12 w-12 text-violet-500" />
+                <BookOpen className="h-12 w-12 text-primary" />
               </div>
-              <h2 className="text-2xl font-bold text-white">{t('auth.reset_password_title')}</h2>
-              <p className="text-white/50 mt-1">{t('auth.reset_password_subtitle')}</p>
+              <h2 className="text-2xl font-bold text-foreground">{t('auth.reset_password_title')}</h2>
+              <p className="text-muted-foreground mt-1">{t('auth.reset_password_subtitle')}</p>
             </div>
 
             {error && (
-              <div className="mb-4 rounded-lg bg-red-500/10 border border-red-500/20 p-3 text-sm text-red-400">
+              <div className="mb-4 rounded-lg bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive">
                 {error}
               </div>
             )}
 
             {success ? (
               <div className="text-center space-y-4">
-                <CheckCircle className="h-12 w-12 text-green-400 mx-auto" />
-                <div className="rounded-lg bg-green-500/10 border border-green-500/20 p-4 text-sm text-green-300">
+                <CheckCircle className="h-12 w-12 text-emerald-500 mx-auto" />
+                <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 p-4 text-sm text-emerald-600 dark:text-emerald-300">
                   {t('auth.reset_password_success')}
                 </div>
-                <p className="text-white/40 text-sm">{t('auth.redirecting_to_login')}</p>
+                <p className="text-muted-foreground text-sm">{t('auth.redirecting_to_login')}</p>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-2">
-                  <Label className="text-white/70 text-sm">{t('auth.reset_code')}</Label>
+                  <Label className="text-foreground/80 text-sm">{t('auth.reset_code')}</Label>
                   <div className="flex justify-center gap-2 sm:gap-3">
                     {digits.map((digit, i) => (
                       <input
@@ -217,16 +217,16 @@ export function ResetPasswordPage() {
                         onKeyDown={(e) => handleKeyDown(i, e)}
                         onPaste={i === 0 ? handlePaste : undefined}
                         onFocus={(e) => e.target.select()}
-                        className="w-11 h-14 sm:w-12 sm:h-16 text-center text-xl font-mono font-bold bg-white/5 border border-white/10 text-white rounded-xl focus:border-violet-500 focus:ring-1 focus:ring-violet-500/30 outline-none transition-all"
+                        className="w-11 h-14 sm:w-12 sm:h-16 text-center text-xl font-mono font-bold bg-secondary/40 border border-border text-foreground rounded-xl focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none transition-all"
                       />
                     ))}
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="password" className="text-white/70 text-sm">{t('auth.new_password')}</Label>
+                  <Label htmlFor="password" className="text-foreground/80 text-sm">{t('auth.new_password')}</Label>
                   <div className="relative">
-                    <Lock className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/30" />
+                    <Lock className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="password"
                       type={showPassword ? 'text' : 'password'}
@@ -234,12 +234,12 @@ export function ResetPasswordPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      className="px-10 bg-white/5 border-white/10 text-white placeholder:text-white/30 focus:border-violet-500 focus:ring-violet-500/20"
+                      className="px-10 bg-secondary/40 border-border text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute inset-y-0 end-0 pe-3 flex items-center text-white/30 hover:text-white/60"
+                      className="absolute inset-y-0 end-0 pe-3 flex items-center text-muted-foreground hover:text-foreground"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -247,9 +247,9 @@ export function ResetPasswordPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="confirmPassword" className="text-white/70 text-sm">{t('auth.confirmPassword')}</Label>
+                  <Label htmlFor="confirmPassword" className="text-foreground/80 text-sm">{t('auth.confirmPassword')}</Label>
                   <div className="relative">
-                    <Lock className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/30" />
+                    <Lock className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="confirmPassword"
                       type={showConfirmPassword ? 'text' : 'password'}
@@ -257,12 +257,12 @@ export function ResetPasswordPage() {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       required
-                      className="px-10 bg-white/5 border-white/10 text-white placeholder:text-white/30 focus:border-violet-500 focus:ring-violet-500/20"
+                      className="px-10 bg-secondary/40 border-border text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute inset-y-0 end-0 pe-3 flex items-center text-white/30 hover:text-white/60"
+                      className="absolute inset-y-0 end-0 pe-3 flex items-center text-muted-foreground hover:text-foreground"
                     >
                       {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -271,7 +271,7 @@ export function ResetPasswordPage() {
 
                 <Button
                   type="submit"
-                  className="w-full bg-violet-600 hover:bg-violet-700 text-white font-semibold py-6 text-base"
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-6 text-base"
                   disabled={isLoading}
                 >
                   {isLoading ? (
@@ -285,7 +285,7 @@ export function ResetPasswordPage() {
                 </Button>
 
                 <div className="text-center">
-                  <Link to="/forgot-password" className="text-sm text-violet-400 hover:text-violet-300 inline-flex items-center gap-1">
+                  <Link to="/forgot-password" className="text-sm text-primary hover:opacity-80 inline-flex items-center gap-1">
                     <ArrowLeft className="h-3 w-3" />
                     {t('auth.request_new_code')}
                   </Link>
@@ -294,7 +294,7 @@ export function ResetPasswordPage() {
             )}
           </div>
 
-          <p className="text-center text-xs text-white/30 mt-6">
+          <p className="text-center text-xs text-muted-foreground mt-6">
             {t('auth.copyright')}
           </p>
         </div>

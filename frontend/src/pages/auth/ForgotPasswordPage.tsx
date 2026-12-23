@@ -76,14 +76,14 @@ export function ForgotPasswordPage() {
       </div>
 
       {/* Right Form Panel */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center bg-[#0a0a1a] p-6 sm:p-12 relative">
+      <div className="w-full lg:w-1/2 flex items-center justify-center bg-background p-6 sm:p-12 relative transition-colors">
         <div className="absolute top-6 end-6 z-10 lg:hidden">
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
               size="icon"
               onClick={() => changeLanguage(language === 'en' ? 'ar' : 'en')}
-              className="text-white/70 hover:text-white hover:bg-white/10"
+              className="text-muted-foreground hover:text-foreground"
             >
               <Globe className="h-5 w-5" />
             </Button>
@@ -91,7 +91,7 @@ export function ForgotPasswordPage() {
               variant="ghost"
               size="icon"
               onClick={toggleTheme}
-              className="text-white/70 hover:text-white hover:bg-white/10"
+              className="text-muted-foreground hover:text-foreground"
             >
               {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
             </Button>
@@ -99,34 +99,34 @@ export function ForgotPasswordPage() {
         </div>
 
         <div className="w-full max-w-md">
-          <div className="bg-[#111127] border border-white/10 rounded-2xl p-8 shadow-2xl">
+          <div className="bg-card border border-border rounded-2xl p-8 shadow-xl transition-colors">
             {/* Header */}
             <div className="text-center mb-8">
               <div className="flex justify-center mb-4">
-                <BookOpen className="h-12 w-12 text-violet-500" />
+                <BookOpen className="h-12 w-12 text-primary" />
               </div>
-              <h2 className="text-2xl font-bold text-white">{t('auth.forgot_password_title')}</h2>
-              <p className="text-white/50 mt-1">{t('auth.forgot_password_subtitle')}</p>
+              <h2 className="text-2xl font-bold text-foreground">{t('auth.forgot_password_title')}</h2>
+              <p className="text-muted-foreground mt-1">{t('auth.forgot_password_subtitle')}</p>
             </div>
 
             {error && (
-              <div className="mb-4 rounded-lg bg-red-500/10 border border-red-500/20 p-3 text-sm text-red-400">
+              <div className="mb-4 rounded-lg bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive">
                 {error}
               </div>
             )}
 
             {sent ? (
               <div className="text-center space-y-4">
-                <div className="rounded-lg bg-violet-500/10 border border-violet-500/20 p-4 text-sm text-violet-300">
+                <div className="rounded-lg bg-primary/10 border border-primary/20 p-4 text-sm text-primary">
                   {t('auth.forgot_password_success')}
                 </div>
                 <Link to="/reset-password">
-                  <Button className="w-full bg-violet-600 hover:bg-violet-700 text-white font-semibold py-6">
+                  <Button className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-6">
                     {t('auth.enter_reset_code')}
                   </Button>
                 </Link>
                 <Link to="/login">
-                  <Button variant="ghost" className="text-white/60 hover:text-white">
+                  <Button variant="ghost" className="text-muted-foreground hover:text-foreground">
                     <ArrowLeft className="me-2 h-4 w-4" />
                     {t('auth.back_to_login')}
                   </Button>
@@ -135,9 +135,9 @@ export function ForgotPasswordPage() {
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-white/70 text-sm">{t('auth.email')}</Label>
+                  <Label htmlFor="email" className="text-foreground/80 text-sm">{t('auth.email')}</Label>
                   <div className="relative">
-                    <Mail className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/30" />
+                    <Mail className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="email"
                       type="email"
@@ -145,14 +145,14 @@ export function ForgotPasswordPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
-                      className="ps-10 bg-white/5 border-white/10 text-white placeholder:text-white/30 focus:border-violet-500 focus:ring-violet-500/20"
+                      className="ps-10 bg-secondary/40 border-border text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20"
                     />
                   </div>
                 </div>
 
                 <Button
                   type="submit"
-                  className="w-full bg-violet-600 hover:bg-violet-700 text-white font-semibold py-6 text-base"
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-6 text-base"
                   disabled={isLoading}
                 >
                   {isLoading ? (
@@ -166,7 +166,7 @@ export function ForgotPasswordPage() {
                 </Button>
 
                 <div className="text-center">
-                  <Link to="/login" className="text-sm text-violet-400 hover:text-violet-300 inline-flex items-center gap-1">
+                  <Link to="/login" className="text-sm text-primary hover:opacity-80 inline-flex items-center gap-1">
                     <ArrowLeft className="h-3 w-3" />
                     {t('auth.back_to_login')}
                   </Link>
@@ -175,7 +175,7 @@ export function ForgotPasswordPage() {
             )}
           </div>
 
-          <p className="text-center text-xs text-white/30 mt-6">
+          <p className="text-center text-xs text-muted-foreground mt-6">
             {t('auth.copyright')}
           </p>
         </div>
