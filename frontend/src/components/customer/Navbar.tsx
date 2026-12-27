@@ -39,10 +39,31 @@ interface NavbarProps {
 }
 
 export function Navbar({ children, searchValue, onSearchChange, searchPlaceholder }: NavbarProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user, isStaff, logout } = useAuth();
   const { settings } = useSettings();
   const navigate = useNavigate();
+
+  const getLocalizedNotification = (n: AppNotification) => {
+    const shortId = n.orderId ? ` (#${n.orderId.slice(0, 8).toUpperCase()})` : '';
+    const titleKey = `notifications.types.${n.type}.title`;
+    const msgKey = `notifications.types.${n.type}.message`;
+    const hasLocalizedTitle = i18n.exists(titleKey);
+    const hasLocalizedMsg = i18n.exists(msgKey);
+    const isReopenedLegacy = n.type === 'ORDER_PENDING' && (n.title.includes('إعادة فتح') || n.title.toLowerCase().includes('reopened'));
+
+    if (isReopenedLegacy) {
+      return {
+        title: `${t('notifications.types.ORDER_REVIEW_REOPENED.title')}${shortId}`,
+        message: t('notifications.types.ORDER_REVIEW_REOPENED.message'),
+      };
+    }
+
+    return {
+      title: hasLocalizedTitle ? `${t(titleKey)}${shortId}` : n.title,
+      message: hasLocalizedMsg ? t(msgKey) : n.message,
+    };
+  };
 
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -194,7 +215,9 @@ export function Navbar({ children, searchValue, onSearchChange, searchPlaceholde
                     {t('notifications.empty', { defaultValue: 'No notifications yet' })}
                   </div>
                 ) : (
-                  notifications.slice(0, 10).map((n) => (
+                  notifications.slice(0, 10).map((n) => {
+                    const localized = getLocalizedNotification(n);
+                    return (
                     <DropdownMenuItem
                       key={n.id}
                       onClick={() => {
@@ -206,17 +229,18 @@ export function Navbar({ children, searchValue, onSearchChange, searchPlaceholde
                       }`}
                     >
                       <div className="flex items-center justify-between w-full gap-2">
-                        <span className="text-xs font-semibold line-clamp-1">{n.title}</span>
+                        <span className="text-xs font-semibold line-clamp-1">{localized.title}</span>
                         {!n.isRead && (
                           <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
                         )}
                       </div>
-                      <p className="text-xs text-muted-foreground line-clamp-2">{n.message}</p>
+                      <p className="text-xs text-muted-foreground line-clamp-2">{localized.message}</p>
                       <span className="text-[10px] text-muted-foreground/70">
-                        {new Date(n.createdAt).toLocaleString()}
+                        {new Date(n.createdAt).toLocaleString(i18n.language === 'ar' ? 'ar' : 'en-US')}
                       </span>
                     </DropdownMenuItem>
-                  ))
+                    );
+                  })
                 )}
               </DropdownMenuContent>
             </DropdownMenu>

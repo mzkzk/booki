@@ -683,7 +683,53 @@
   "notifications": {
     "title": "Notifications",
     "mark_all_read": "Mark all read",
-    "empty": "No notifications yet"
+    "empty": "No notifications yet",
+    "types": {
+      "ORDER_PENDING": {
+        "title": "Order Pending",
+        "message": "Your order has been received and is pending review."
+      },
+      "ORDER_APPROVED_FOR_PURCHASE": {
+        "title": "Approved for Purchase",
+        "message": "Your order has been approved for purchase."
+      },
+      "ORDER_AWAITING_SHIPPING": {
+        "title": "Awaiting Shipping",
+        "message": "Your order is packed and awaiting shipping."
+      },
+      "ORDER_SHIPPED": {
+        "title": "Order Shipped",
+        "message": "Your order has been shipped and is on the way."
+      },
+      "ORDER_OUT_FOR_DELIVERY": {
+        "title": "Out for Delivery",
+        "message": "Your order is out for delivery."
+      },
+      "ORDER_DELIVERED": {
+        "title": "Order Delivered",
+        "message": "Your order has been delivered. Thank you for shopping with us!"
+      },
+      "ORDER_PURCHASED": {
+        "title": "Order Purchased",
+        "message": "Your order review has been closed and marked as Purchased."
+      },
+      "ORDER_COMPLETED": {
+        "title": "Order Completed",
+        "message": "Your order has been completed."
+      },
+      "ORDER_REFUNDED": {
+        "title": "Order Refunded",
+        "message": "Your order has been refunded to your wallet balance."
+      },
+      "ORDER_CANCELLED": {
+        "title": "Order Cancelled",
+        "message": "Your order has been cancelled."
+      },
+      "ORDER_REVIEW_REOPENED": {
+        "title": "Order Review Reopened",
+        "message": "Your order review has been reopened, moved back to Pending, and temporarily credited to your wallet."
+      }
+    }
   },
   "permissions": {
     "manage_books": "Manage Books",

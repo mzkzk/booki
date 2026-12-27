@@ -314,8 +314,7 @@ export async function reopenOrderReview(orderId: string) {
     userId: updated.userId,
     orderId: updated.id,
     status: OrderStatus.PENDING,
-    customTitle: `تم إعادة فتح مراجعة الطلب (#${updated.id.slice(0, 8).toUpperCase()})`,
-    customMessage: 'تم إعادة فتح مراجعة طلبك وتحويله إلى قيد الانتظار وإرجاع المبلغ مؤقتاً للمحفظة.',
+    notificationType: 'REVIEW_REOPENED',
   });
 
   return updated;

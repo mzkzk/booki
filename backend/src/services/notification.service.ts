@@ -65,25 +65,33 @@ export const ORDER_STATUS_MESSAGES: Record<
     titleEn: 'Order Cancelled',
     msgEn: 'Your order has been cancelled.',
   },
+  REVIEW_REOPENED: {
+    titleAr: 'تم إعادة فتح مراجعة الطلب',
+    msgAr: 'تم إعادة فتح مراجعة طلبك وتحويله إلى قيد الانتظار وإرجاع المبلغ مؤقتاً للمحفظة.',
+    titleEn: 'Order Review Reopened',
+    msgEn: 'Your order review has been reopened, moved back to Pending, and temporarily credited to your wallet.',
+  },
 };
 
 export async function notifyOrderStatusChange(params: {
   userId: string;
   orderId: string;
   status: string;
+  notificationType?: string;
   customTitle?: string;
   customMessage?: string;
 }): Promise<void> {
   const shortId = params.orderId.slice(0, 8).toUpperCase();
-  const template = ORDER_STATUS_MESSAGES[params.status] || {
+  const templateKey = params.notificationType || params.status;
+  const template = ORDER_STATUS_MESSAGES[templateKey] || {
     titleAr: 'تحديث حالة الطلب',
     msgAr: `تم تحديث حالة طلبك إلى ${params.status}.`,
     titleEn: 'Order Update',
     msgEn: `Your order status was updated to ${params.status}.`,
   };
 
-  const title = params.customTitle || `${template.titleAr} (#${shortId})`;
-  const message = params.customMessage || template.msgAr;
+  const title = params.customTitle || `${template.titleEn} / ${template.titleAr} (#${shortId})`;
+  const message = params.customMessage || `${template.msgEn}\n${template.msgAr}`;
 
   await prisma.notification.create({
     data: {
@@ -91,7 +99,7 @@ export async function notifyOrderStatusChange(params: {
       orderId: params.orderId,
       title,
       message,
-      type: `ORDER_${params.status}`,
+      type: `ORDER_${templateKey}`,
     },
   });
 
